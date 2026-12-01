@@ -1,40 +1,50 @@
-import os
+from .loader import Loader
+from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
+from pathlib import Path
+from .models import SourceChunk
+class Chunker:
 
+    def create_splitter(self,file) -> None:
+        file_surf = Path(file.path).suffix
 
+        if file_surf == ".py":
+            splitter = RecursiveCharacterTextSplitter.from_language(
+                language=Language.PYTHON,
+                chunk_size=2000,
+                chunk_overlap=0,
+                keep_separator=True,
+                add_start_index = True
+            )
+        elif file_surf in {".md",".txt"}:
+            splitter = RecursiveCharacterTextSplitter.from_language(
+                language=Language.MARKDOWN,
+                chunk_size=2000,
+                chunk_overlap=0,
+                keep_separator=True,
+                add_start_index = True
+            )
 
-def chunking(folder_vllm) -> None:
-   
-    text = (".txt",".h",".hpp",".sh",".json",".cpp",".cu",".cuh",
-            ".cc",".toml",".yaml",".yml",".cfg",".ini",".sh")
-    list_files_py = []
-    list_files_markdown = []
-    list_files_text = []
-    for dirpath, dirname, filesname in os.walk(folder_vllm):
+        return(splitter)
 
-        for k in filesname:
-            if k.endswith('.py'):
-               list_files_py.append(os.path.join(dirpath,k))
-            elif k.endswith('.md') or k.endswith('.rst'):
-               list_files_markdown.append(os.path.join(dirpath,k))
-            elif k.endswith(text):
-               list_files_text.append(os.path.join(dirpath,k))
-            else:
-                continue
-    return(list_files_py,list_files_markdown,list_files_text)
+    # def split_file(file) -> list[MinimalSource]:
+    #     pass
+    def create_splitters_sources(self,source_files) -> None:
+        sources_splitters = []
+        for file in  source_files:
+            splitter = self.create_splitter(file)
+            documents = splitter.create_documents(
+                    [file.text],
+                    metadatas=[{"source": str(file.path)}])
+            for doc in documents:
+                print("path:",file.path)
+                print("start_index:",doc.metadata["start_index"])
+                last_idx = (doc.metadata["start_index"] + len(doc.page_content)) -1
+                print("last_index:",last_idx)
+                chunk = SourceChunk(path=file.path,
+                                    first_index= doc.metadata["start_index"],
+                                    last_index= last_idx,
+                                    text= file.text
+                                    )
+            # sources_splitters.append(splitter)
 
-
-def chunk_py(py_file_list:list) -> None:
-   
-   try:
-      all_chunks = []
-
-      for k in py_file_list:
-
-         with open(k) as file:
-            lines = file.readlines()
-
-
-      for l in lines:
-         
-   except Exception as er:
-      print(er)
+ 
