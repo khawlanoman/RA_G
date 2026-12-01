@@ -40,3 +40,15 @@ class StudentSearchResults(BaseModel):
 class StudentSearchResultsAndAnswer(BaseModel):
     search_results: list[MinimalAnswer]
     k: int
+
+
+class SourceFile(BaseModel):
+    path: str
+    text: str
+
+
+class SourceChunk(BaseModel):
+    path: str
+    first_index: int
+    last_index: int
+    text: str
