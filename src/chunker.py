@@ -29,22 +29,24 @@ class Chunker:
     # def split_file(file) -> list[MinimalSource]:
     #     pass
     def create_splitters_sources(self,source_files) -> None:
-        sources_splitters = []
+        sources_chunks = []
         for file in  source_files:
             splitter = self.create_splitter(file)
             documents = splitter.create_documents(
                     [file.text],
                     metadatas=[{"source": str(file.path)}])
             for doc in documents:
-                print("path:",file.path)
-                print("start_index:",doc.metadata["start_index"])
+                # print("path:",file.path)
+                # print("start_index:",doc.metadata["start_index"])
                 last_idx = (doc.metadata["start_index"] + len(doc.page_content)) -1
-                print("last_index:",last_idx)
+                # print("last_index:",last_idx)
+                # print("text:",doc.page_content)
                 chunk = SourceChunk(path=file.path,
                                     first_index= doc.metadata["start_index"],
                                     last_index= last_idx,
-                                    text= file.text
+                                    text= doc.page_content
                                     )
-            # sources_splitters.append(splitter)
+                sources_chunks.append(chunk)
+        return sources_chunks
 
  
