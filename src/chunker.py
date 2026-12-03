@@ -23,7 +23,6 @@ class Chunker:
                 keep_separator=True,
                 add_start_index = True
             )
-
         return(splitter)
 
     # def split_file(file) -> list[MinimalSource]:

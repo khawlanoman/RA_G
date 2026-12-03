@@ -24,3 +24,13 @@ class Tokenizer:
             tokens = l.split()
             all_tokens.append(tokens)
         return all_tokens
+
+    def convert_to_lower_question(self, list_questions) -> None:
+        all_questions_lower = []
+        for l in list_questions:
+            list_q = l.values()
+            for i in list_q:
+                for k in i:
+                    question = k['question'].lower()
+                    all_questions_lower.append(question)
+        return (all_questions_lower)
