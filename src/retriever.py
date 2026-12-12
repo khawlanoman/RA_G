@@ -9,7 +9,8 @@ class Retriever:
         # print("question_tokens:", questions_tokens)
         for q in questions_tokens:
             # print("question:",q)
-            score = bm.get_scores(q)
+            scores = bm.get_scores(q)
             top = bm.get_top_n(q,chunk_files,n=3)
             tops.append(top)
-        print(tops)
+        # print(tops)
+        return tops
