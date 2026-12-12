@@ -17,19 +17,23 @@ if __name__ == "__main__":
     source_files = Loader.create_sources_files(files)
     chunk_files = chunker.create_splitters_sources(source_files)
 
-    lower_text = tokenizer.convert_to_lower(chunk_files)
-    clean_text = tokenizer.remove_punctuate(lower_text)
-    create_tokens = tokenizer.create_list_tokens(lower_text)
-    stop_words = tokenizer.remove_stop_words(create_tokens)
-    duplicate_remove= tokenizer.remove_duplicate(stop_words)
-
+    # lower_text = tokenizer.convert_to_lower(chunk_files)
+    # clean_text = tokenizer.remove_punctuate(lower_text)
     dup = tokenizer.lower_duplicate_stop_words(chunk_files)
-    # s_files_q = load_question.loade_question(question_folder)
+    # create_tokens = tokenizer.create_list_tokens(dup)
+    # stop_words = tokenizer.remove_stop_words(create_tokens)
+    # duplicate_remove= tokenizer.remove_duplicate(stop_words)
+
+   
+    s_files_q = load_question.loade_question(question_folder)
 
     # read_question = load_question.read_files(s_files_q)
     # convert_question = tokenizer.convert_to_lower_question(read_question)
     # clean_questions = tokenizer.remove_punctuate(convert_question)
-    # questions_tokens =tokenizer.create_list_tokens(clean_questions)
 
-    # score_t = retriever.search_b_indexing(questions_tokens,create_tokens, chunk_files)
+    dup_q = tokenizer.lower_duplicate_stop_words(s_files_q)
+    print(dup_q)
+    # questions_tokens =tokenizer.create_list_tokens(s_files_q)
+    # print(questions_tokens)
+    # score_t = retriever.search_b_indexing(dup_q,dup, chunk_files)
     #print(questions_tokens)

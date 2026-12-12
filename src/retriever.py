@@ -12,5 +12,5 @@ class Retriever:
             scores = bm.get_scores(q)
             top = bm.get_top_n(q,chunk_files,n=3)
             tops.append(top)
-        # print(tops)
+        print(tops)
         return tops

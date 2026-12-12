@@ -1,5 +1,7 @@
 import re
 import string
+from nltk.stem import PorterStemmer
+from stopwords import get_stopwords
 
 class Tokenizer:
 
@@ -23,9 +25,10 @@ class Tokenizer:
     def create_list_tokens(self, list_chunks) -> None:
         all_tokens = []
         for l in list_chunks:
-
-            tokens = l.split()
-            all_tokens.append(tokens)
+                print("k:",l)
+                tokens = l.split()
+                all_tokens.append(tokens)
+                
         return all_tokens
     
     def remove_stop_words(self, list_tokens) -> None:
@@ -61,7 +64,35 @@ class Tokenizer:
         return (all_questions_lower)
 
 
-    def lower_duplicate_stop_words(self, list_tokens) -> None:
+
+    def lower_duplicate_stop_words(self, list_tokens) -> list[list[str]]:
+        table = str.maketrans({p: " " for p in string.punctuation if p != "_"})
+
+        stemmer = PorterStemmer()
+        stop_words = set(get_stopwords("en"))
+
+        all_tokens = []
+
         for t in list_tokens:
-            t.text.translate(str.maketrans({ch: "" for ch in string.punctuation}))
-            print(t.text)
+            clean_text = t.text.translate(table).lower()
+            tokens = clean_text.split()
+
+            chunk_tokens = []
+            seen = set()
+
+            for token in tokens:
+                parts = token.split("_")
+    
+                for part in parts:
+                    if not part or part in stop_words:
+                        continue
+
+                    stem = stemmer.stem(part)
+
+                    if stem not in seen:
+                        chunk_tokens.append(stem)
+                        seen.add(stem)
+
+            all_tokens.append(chunk_tokens)
+        # print(all_tokens)
+        return all_tokens
