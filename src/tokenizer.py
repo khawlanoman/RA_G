@@ -74,6 +74,7 @@ class Tokenizer:
         all_tokens = []
 
         for t in list_tokens:
+            # print(type(t))
             clean_text = t.text.translate(table).lower()
             tokens = clean_text.split()
 
@@ -92,7 +93,7 @@ class Tokenizer:
                     if stem not in seen:
                         chunk_tokens.append(stem)
                         seen.add(stem)
-
+            
             all_tokens.append(chunk_tokens)
         # print(all_tokens)
         return all_tokens

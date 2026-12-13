@@ -1,6 +1,6 @@
 from rank_bm25 import BM25Okapi
 
-
+import numpy as np
 class Retriever:
 
     def search_b_indexing(self, questions_tokens, doc_tokens,chunk_files) -> None:
@@ -10,7 +10,14 @@ class Retriever:
         for q in questions_tokens:
             # print("question:",q)
             scores = bm.get_scores(q)
-            top = bm.get_top_n(q,chunk_files,n=3)
+            # top_indices = np.argsort(scores)[::-1][:3]
+
+            # for index in top_indices:
+            #     print("File:", chunk_files[index].path)
+            #     print("Score:", scores[index])
+            #     print("Text:", chunk_files[index].text[:200])
+            #     print("--------------------")
+            top = bm.get_top_n(q,chunk_files,n=5)
             tops.append(top)
-        print(tops)
+        # print(tops)
         return tops

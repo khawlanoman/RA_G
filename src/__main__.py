@@ -27,13 +27,14 @@ if __name__ == "__main__":
    
     s_files_q = load_question.loade_question(question_folder)
 
-    # read_question = load_question.read_files(s_files_q)
-    # convert_question = tokenizer.convert_to_lower_question(read_question)
-    # clean_questions = tokenizer.remove_punctuate(convert_question)
+    read_question = load_question.read_files(s_files_q)
+    convert_question = tokenizer.convert_to_lower_question(read_question)
+    clean_questions = tokenizer.remove_punctuate(convert_question)
 
-    dup_q = tokenizer.lower_duplicate_stop_words(s_files_q)
-    print(dup_q)
-    # questions_tokens =tokenizer.create_list_tokens(s_files_q)
+    # dup_q = tokenizer.lower_duplicate_stop_words(read_question)
+    
+    questions_tokens =tokenizer.create_list_tokens(clean_questions)
+    print(questions_tokens)
     # print(questions_tokens)
-    # score_t = retriever.search_b_indexing(dup_q,dup, chunk_files)
+    score_t = retriever.search_b_indexing(questions_tokens,dup, chunk_files)
     #print(questions_tokens)
