@@ -19,5 +19,5 @@ class Retriever:
             #     print("--------------------")
             top = bm.get_top_n(q,chunk_files,n=5)
             tops.append(top)
-        # print(tops)
+        print(tops)
         return tops

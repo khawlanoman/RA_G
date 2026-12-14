@@ -36,7 +36,7 @@ class Chunker:
             for doc in documents:
 
                 last_idx = (doc.metadata["start_index"] + len(doc.page_content)) -1
-
+                
                 chunk = SourceChunk(path=file.path,
                                     first_index= doc.metadata["start_index"],
                                     last_index= last_idx,
