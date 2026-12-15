@@ -11,17 +11,19 @@ class Chunker:
             splitter = RecursiveCharacterTextSplitter.from_language(
                 language=Language.PYTHON,
                 chunk_size=2000,
-                chunk_overlap=0,
+                chunk_overlap=200,
                 keep_separator=True,
-                add_start_index = True
+                add_start_index = True,
+                strip_whitespace=False
             )
         elif file_surf in {".md",".txt"}:
             splitter = RecursiveCharacterTextSplitter.from_language(
                 language=Language.MARKDOWN,
                 chunk_size=2000,
-                chunk_overlap=0,
+                chunk_overlap=200,
                 keep_separator=True,
-                add_start_index = True
+                add_start_index = True,
+                strip_whitespace=False
             )
         return(splitter)
 

@@ -16,16 +16,25 @@ if __name__ == "__main__":
 
     source_files = Loader.create_sources_files(files)
     chunk_files = chunker.create_splitters_sources(source_files)
+    list_tokens = []
+    # for i in chunk_files:
+    #     chunk = tokenizer.tokenize((i.text))
+    #     list_tokens.append(chunk)
 
-   
-    dup = tokenizer.lower_duplicate_stop_words(chunk_files)
-   
-   
+    for i in chunk_files:
+        combined_text = f"{i.path}\n{i.text}"
+        list_tokens.append(tokenizer.tokenize(combined_text))
+    
     s_files_q = load_question.loade_question(question_folder)
 
     read_question = load_question.read_files(s_files_q)
     convert_question = tokenizer.convert_to_lower_question(read_question)
-    clean_questions = tokenizer.convert_to_lower(convert_question)
+    # clean_questions = tokenizer.convert_to_lower(convert_question)
 
-    score_t = retriever.search_b_indexing(clean_questions,dup, chunk_files)
+    q_list = []
+    for q in convert_question:
+       q_list.append(tokenizer.tokenize(q))
+
+    # print("Questions:", q_list)
+    score_t = retriever.search_b_indexing(q_list,list_tokens, chunk_files)
   
