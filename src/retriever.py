@@ -10,16 +10,23 @@ class Retriever:
         for q in questions_tokens:
             print("question:",q)
             scores = bm.get_scores(q)
-            top_indices = np.argsort(scores)[::-1][:8]
+        #    
+            # top_indices = sorted(
+            #     range(len(scores)),
+            #     key=lambda idx: scores[idx],
+            #     reverse=True
+            # )[:8]
 
-            # for index in top_indices:
-            #     print("File:", chunk_files[index].path)
-            #     print("Score:", scores[index])
-            #     print("Text:", chunk_files[index].text[:200])
-            #     print("--------------------")
+            # for rank, idx in enumerate(top_indices[:5], start=1):
+            #     chunk = chunk_files[idx]
 
-            top = bm.get_top_n(q,chunk_files,n=1)
-            print(top)
+            #     print(f"\n--- RANK {rank} ---")
+            #     print("File:", chunk.path)
+            #     print("Start:", chunk.first_index)
+            #     print("End:", chunk.last_index)
+            # # 
+            top = bm.get_top_n(q,chunk_files,n=8)
+            # print(top)
             tops.append(top)
         # print(tops)
         return tops

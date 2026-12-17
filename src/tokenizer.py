@@ -135,6 +135,6 @@ class Tokenizer:
                 tokens.append(part)
                 if len(part) > 4:
                     stem = str(_STEMMER.stem(part))
-                    if stem and stem not in _STOPWORDS:
+                    if stem != part and stem not in _STOPWORDS:
                         tokens.append(stem)
         return tokens

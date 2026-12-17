@@ -22,8 +22,7 @@ if __name__ == "__main__":
     #     list_tokens.append(chunk)
 
     for i in chunk_files:
-        combined_text = f"{i.path}\n{i.text}"
-        list_tokens.append(tokenizer.tokenize(combined_text))
+        list_tokens.append(tokenizer.tokenize(i.text))
     
     s_files_q = load_question.loade_question(question_folder)
 
