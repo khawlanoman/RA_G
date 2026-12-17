@@ -5,7 +5,7 @@ class Load_question:
     def loade_question(self, folder_questions) -> None:
         list_files = []
         for f in Path(folder_questions).rglob("*.json"):
-            if f.name in {'dataset_docs_public.json'}:
+            if f.name in {'dataset_code_public.json','dataset_docs_public.json'}:
                 list_files.append(f.as_posix())
 
         return (list_files)

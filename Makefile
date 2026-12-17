@@ -5,7 +5,7 @@ run:
 	uv run python -m src
 
 clean:
-	rm -rf .src/__pycache__
+	rm -rf ./src/__pycache__
 	rm -rf .mypy_cache
 	rm -rf ./data/processed/output
 
