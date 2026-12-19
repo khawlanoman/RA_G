@@ -1,20 +1,54 @@
-from rank_bm25 import BM25Okapi
-
+from .models import MinimalSource, MinimalSourceResults
 import numpy as np
+from .tokenizer import Tokenizer
 class Retriever:
-
-    def search_b_indexing(self, questions_tokens, doc_tokens,chunk_files) -> None:
-        bm = BM25Okapi(doc_tokens)
+    
+    def search_b_indexing(self, questions_list, index_storage,file_path, k) -> None:
+        tokenizer = Tokenizer()
+        bm , chunk_files = index_storage.load_data(file_path)
        
         all_data = []
-        for q in questions_tokens:
-
-            scores = bm.get_scores(q)
-
-            top = bm.get_top_n(q,chunk_files,n=5)
+        for q in questions_list:
+            tokenized_q = tokenizer.tokenize(q["question"])
+            top = bm.get_top_n(tokenized_q,chunk_files,n=k)
           
             all_data.append({
-               "question:" :q,
+                "question_id": q["question_id"],
+               "question:" :q["question"],
+               "question_tokens": tokenized_q,
                "result:": top
             })
+        # print(all_data)
         return all_data
+    
+    def build_minimal_sources(self,data) -> list[MinimalSource]:
+        sources = []
+        for d in data:
+            source = MinimalSource(
+                file_path=d.path,
+                first_character_index=d.first_index,
+                last_character_index=d.last_index
+            )
+            sources.append(source)
+        return sources
+    
+    def build_search_result(self,question_id,question, retrieved_sources) -> None:
+        return MinimalSourceResults(
+            question_id=question_id,
+            question=question,
+            retrieved_sources=retrieved_sources
+        )
+    
+    def  build_student_results(self,data) -> None:
+        student_result = []
+        for q in data:
+            min_source = self.build_minimal_sources(q["result:"])
+            search_result = self.build_search_result(
+                q["question_id"],
+                q["question:"],
+                min_source
+                )
+            student_result.append(search_result)
+        return student_result
+
+        

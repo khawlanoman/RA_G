@@ -4,6 +4,7 @@ from .chunker import Chunker
 from .tokenizer import Tokenizer
 from .load_questions import Load_question
 from .retriever import Retriever
+from .index_bm25 import Indexbm25
 from .index_storage import Indexstorage
 
 if __name__ == "__main__":
@@ -16,6 +17,8 @@ if __name__ == "__main__":
     load_question = Load_question()
     retriever = Retriever()
     indexstor = Indexstorage()
+    indexbm25 = Indexbm25()
+
     source_files = Loader.create_sources_files(files)
     chunk_files = chunker.create_splitters_sources(source_files)
     list_tokens = []
@@ -28,14 +31,22 @@ if __name__ == "__main__":
     read_question = load_question.read_files(s_files_q)
     convert_question = tokenizer.convert_to_lower_question(read_question)
 
-    q_list = []
-    for q in convert_question:
-       q_list.append(tokenizer.tokenize(q))
+    # q_list = []
+    # for q in convert_question:
+    #    q_list.append()
 
 
-    score_t = retriever.search_b_indexing(q_list,list_tokens, chunk_files)
-
+    score_t = indexbm25.load_bm25(list_tokens)
+   
     data = [score_t,chunk_files]
 
     save_data = indexstor.save_data(data,pkl_file)
     
+    question_list = tokenizer.questions_list(read_question)
+    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k=5)
+    
+    # print("student+result:",retriever.build_student_results(load))
+    # print("minimal source:",retriever.build_minimal_sources(load[0]["result:"]))
+    # print("search result:",retriever.build_search_result(load[0]["question_id"],
+    #                                                      load[0]["question:"],
+    #                                                      retriever.build_minimal_sources(load[0]["result:"])))

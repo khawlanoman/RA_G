@@ -1,84 +1,3 @@
-# import re
-# import string
-# from nltk.stem import PorterStemmer
-# from stopwords import get_stopwords
-
-# class Tokenizer:
-
-#     def convert_to_lower(sefl, chunks_list) -> None:
-#         table = str.maketrans({p: " " for p in string.punctuation if p != "_"})
-
-#         stemmer = PorterStemmer()
-#         stop_words = set(get_stopwords("en"))
-#         all_tokens = []
-#         for t in chunks_list:
-#             # print(type(t))
-#             clean_text = t.translate(table).lower()
-#             tokens = clean_text.split()
-#             chunk_tokens = []
-#             seen = set()
-#             for token in tokens:
-#                 parts = token.split("_")
-            
-#                 for part in parts:
-#                     if not part or part in stop_words:
-#                         continue
-#                     stem = stemmer.stem(part)
-#                     if stem not in seen:
-#                         chunk_tokens.append(stem)
-#                         seen.add(stem)
-#             all_tokens.append(chunk_tokens)
-#         # print(all_tokens)
-#         return all_tokens
-
-#     def convert_to_lower_question(self, list_questions) -> None:
-        
-#         all_questions_lower = []
-#         for l in list_questions:
-#             list_q = l.values()
-#             for i in list_q:
-#                 for k in i:
-#                     question = k['question'].lower()
-#                     all_questions_lower.append(question)
-#         return (all_questions_lower)
-
-
-# def lower_duplicate_stop_words(self, list_tokens) -> list[list[str]]:
-#         table = str.maketrans({p: " " for p in string.punctuation if p != "_"})
-
-#         stemmer = PorterStemmer()
-#         stop_words = set(get_stopwords("en"))
-
-#         all_tokens = []
-
-#         for t in list_tokens:
-#             # print(type(t))
-#             clean_text = t.text.translate(table).lower()
-#             tokens = clean_text.split()
-
-#             chunk_tokens = []
-#             seen = set()
-
-#             for token in tokens:
-#                 parts = token.split("_")
-    
-#                 for part in parts:
-#                     if not part or part in stop_words:
-#                         continue
-
-#                     stem = stemmer.stem(part)
-
-#                     if stem not in seen:
-#                         chunk_tokens.append(stem)
-#                         seen.add(stem)
-            
-#             all_tokens.append(chunk_tokens)
-#         # print(all_tokens)
-#         return all_tokens
-
-
-
-"""Convert text into tokens for BM25."""
 
 import string
 
@@ -104,25 +23,18 @@ class Tokenizer:
                     question = k['question'].lower()
                     all_questions_lower.append(question)
         return (all_questions_lower)
-
-    # def tokenize(self,text: str) -> list[str]:
-    #     """Convert text into normalized lowercase tokens."""
-    #     tokens: list[str] = []
-    #     for raw in text.translate(_PUNCT_TO_SPACE).split():
-    #         low = raw.lower()
-    #         if low not in _STOPWORDS:
-    #             tokens.append(low)
-
-    #         for part in to_lower(raw).split():
-    #             part = part.lower()
-    #             if part != low and part not in _STOPWORDS:
-    #                 tokens.append(part)
-
-    #         if len(low) > 4 and "_" not in low:
-    #             stem = str(_STEMMER.stem(low))
-    #             if stem != low and stem not in _STOPWORDS:
-    #                 tokens.append(stem)
-    #     return tokens
+    
+    def questions_list(self,list_questions) -> list[str]:
+        all_questions = []
+        for l in list_questions:
+            list_q = l.values()
+            for i in list_q:
+                for k in i:
+                    all_questions.append({
+                        "question_id" : k['question_id'],
+                        "question": k['question']
+                    })
+        return all_questions
 
     def tokenize(self, text: str) -> list[str]:
         """Convert text into normalized lowercase tokens."""
