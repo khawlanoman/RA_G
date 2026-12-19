@@ -50,3 +50,18 @@ if __name__ == "__main__":
     # print("search result:",retriever.build_search_result(load[0]["question_id"],
     #                                                      load[0]["question:"],
     #                                                      retriever.build_minimal_sources(load[0]["result:"])))
+
+
+    for d in load:
+        chunk_text = []
+        quest = ""
+        for k, v in  d.items():
+
+            if k == "question":
+                quest = v 
+            if k == "result":
+                for i in v:
+                    chunk_text.append(i.text)
+        print(chunk_text)
+        create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        break 
