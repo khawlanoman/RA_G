@@ -1,4 +1,4 @@
-from .models import MinimalSource, MinimalSourceResults
+from .models import MinimalSource, MinimalSourceResults, StudentSearchResults
 import numpy as np
 from .tokenizer import Tokenizer
 class Retriever:
@@ -39,16 +39,19 @@ class Retriever:
             retrieved_sources=retrieved_sources
         )
     
-    def  build_student_results(self,data) -> None:
+    def  build_student_results(self,data, k) -> None:
         student_result = []
         for q in data:
-            min_source = self.build_minimal_sources(q["result:"])
+            min_source = self.build_minimal_sources(q["results"])
             search_result = self.build_search_result(
                 q["question_id"],
                 q["question"],
                 min_source
                 )
             student_result.append(search_result)
-        return student_result
+        
+        return StudentSearchResults(
+            search_results=student_result,
+            k = k)
 
         

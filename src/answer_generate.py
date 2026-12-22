@@ -49,6 +49,6 @@ class Answer_generate():
         # print(model.generation_config)
         answer = tokenize.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
 
-        print(answer)
+        # print(answer)
         return answer
     

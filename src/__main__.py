@@ -7,13 +7,52 @@ from .retriever import Retriever
 from .index_bm25 import Indexbm25
 from .index_storage import Indexstorage
 from .answer_generate import Answer_generate
+from .models import MinimalAnswer, StudentSearchResultsAndAnswer
+from .create_output_files import create_search_results
+import fire
+from pathlib import Path
 
-if __name__ == "__main__":
+
+def index(max_chunk_size=2000) -> None:
     folder_vllm ="./data/raw/vllm-0.10.1"
-    question_folder = "./data/datasets/UnansweredQuestions"
     pkl_file = "./data/processed/bm25_storeindex.pkl"
     files= Loader.loader_path(folder_vllm)
     chunker = Chunker()
+    tokenizer =  Tokenizer()
+    source_files = Loader.create_sources_files(files)
+    chunk_files = chunker.create_splitters_sources(source_files,2000)
+    list_tokens = []
+
+    for i in chunk_files:
+        list_tokens.append(tokenizer.tokenize(i.text))
+
+    score_t = indexbm25.load_bm25(list_tokens)
+    data = [score_t,chunk_files]
+    save_data = indexstor.save_data(data,pkl_file)
+    load_data = indexstor.load_data(pkl_file)
+   
+    return ("Ingestion complete! Indices saved under data/processed/bm25_storeindex.pkl")
+
+# def search() -> None:
+
+def search_dataset(dataset_path, k, save_directory) -> None:
+    # question_folder = "./data/datasets/UnansweredQuestions"
+    pkl_file = "./data/processed/bm25_storeindex.pkl"
+    # fire.Fire()
+
+    # s_files_q = load_question.loade_question(dataset_path)
+    input_path = Path(dataset_path)
+    read_question = load_question.read_files(dataset_path)
+    convert_question = tokenizer.convert_to_lower_question(read_question)
+    question_list = tokenizer.questions_list(read_question)
+    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
+
+    student_results = retriever.build_student_results(load,k)
+    # print(student_results)
+    create_search_results(student_results, save_directory,input_path.name)
+    return(f"Saved student_search_results to {save_directory}{input_path.name}")
+
+if __name__ == "__main__":
     tokenizer =  Tokenizer()
     load_question = Load_question()
     retriever = Retriever()
@@ -21,50 +60,55 @@ if __name__ == "__main__":
     indexbm25 = Indexbm25()
     answer_generate = Answer_generate()
 
-    source_files = Loader.create_sources_files(files)
-    chunk_files = chunker.create_splitters_sources(source_files)
-    list_tokens = []
+    # question_folder = "./data/datasets/UnansweredQuestions"
+    # pkl_file = "./data/processed/bm25_storeindex.pkl"
+    fire.Fire()
 
-    for i in chunk_files:
-        list_tokens.append(tokenizer.tokenize(i.text))
-    
-    s_files_q = load_question.loade_question(question_folder)
+    # s_files_q = load_question.loade_question(question_folder)
 
-    read_question = load_question.read_files(s_files_q)
-    convert_question = tokenizer.convert_to_lower_question(read_question)
+    # read_question = load_question.read_files(s_files_q)
+    # convert_question = tokenizer.convert_to_lower_question(read_question)
+    # question_list = tokenizer.questions_list(read_question)
+    # load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k=1)
 
-    # q_list = []
-    # for q in convert_question:
-    #    q_list.append()
-
-
-    score_t = indexbm25.load_bm25(list_tokens)
+    # student_results = retriever.build_student_results(load,1)
+    # # print(student_results)
+    # create_search_results(student_results, "data/output/search_results/result.json")
    
-    data = [score_t,chunk_files]
+   
+   
+    # for d in load:
+    #     chunk_text = []
+    #     quest = ""
+    #     result = []
+    #     all_answer = []
+    #     for k, v in  d.items():
+    #         if k == "question_id":
+    #             id_q = v
+    #         if k == "question":
+    #             quest = v 
+    #         if k == "results":
+    #             min_source =retriever.build_minimal_sources(v)
+    #             for i in v:
+    #                 chunk_text.append(i.text)
+                    
+    #             result.append(v)
 
-    save_data = indexstor.save_data(data,pkl_file)
-    
-    question_list = tokenizer.questions_list(read_question)
-    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k=5)
-    
-    # print("student+result:",retriever.build_student_results(load))
-    # print("minimal source:",retriever.build_minimal_sources(load[0]["result:"]))
-    # print("search result:",retriever.build_search_result(load[0]["question_id"],
-    #                                                      load[0]["question:"],
-    #                                                      retriever.build_minimal_sources(load[0]["result:"])))
+    #     # print(min_source)
+    #     min_source_model = retriever.build_search_result(id_q,quest,min_source)
+    #     create_prompt = answer_generate.create_prompt(quest,chunk_text)
+    #     generate_answer = answer_generate.generate_answer(create_prompt)
+    #     answer_model = MinimalAnswer(
+    #         question_id=min_source_model.question_id,
+    #         question= min_source_model.question,
+    #         retrieved_sources=min_source_model.retrieved_sources,
+    #         answer=generate_answer
+    #     )
+    #     all_answer.append(answer_model)
+    #     break
+    # student_result_answer =  StudentSearchResultsAndAnswer(
+    #     search_results=all_answer,
+    #     k = 5
+    # )
 
-
-    for d in load:
-        chunk_text = []
-        quest = ""
-        for k, v in  d.items():
-
-            if k == "question":
-                quest = v 
-            if k == "results":
-                for i in v:
-                    chunk_text.append(i.text)
-        # print(chunk_text)
-        create_prompt = answer_generate.create_prompt(quest,chunk_text)
-        generate_answer = answer_generate.generate_answer(create_prompt)
-        break 
+    # print(student_result_answer)

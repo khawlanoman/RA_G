@@ -4,13 +4,13 @@ from pathlib import Path
 from .models import SourceChunk
 class Chunker:
 
-    def create_splitter(self,file) -> None:
+    def create_splitter(self,file,chunk_size) -> None:
         file_surf = Path(file.path).suffix
 
         if file_surf == ".py":
             splitter = RecursiveCharacterTextSplitter.from_language(
                 language=Language.PYTHON,
-                chunk_size=2000,
+                chunk_size=chunk_size,
                 chunk_overlap=200,
                 keep_separator=True,
                 add_start_index = True,
@@ -19,7 +19,7 @@ class Chunker:
         elif file_surf in {".md",".txt"}:
             splitter = RecursiveCharacterTextSplitter.from_language(
                 language=Language.MARKDOWN,
-                chunk_size=2000,
+                chunk_size=chunk_size,
                 chunk_overlap=200,
                 keep_separator=True,
                 add_start_index = True,
@@ -28,10 +28,10 @@ class Chunker:
         return(splitter)
 
 
-    def create_splitters_sources(self,source_files) -> None:
+    def create_splitters_sources(self,source_files,chunk_size) -> None:
         sources_chunks = []
         for file in  source_files:
-            splitter = self.create_splitter(file)
+            splitter = self.create_splitter(file,chunk_size)
             documents = splitter.create_documents(
                     [file.text],
                     metadatas=[{"source": str(file.path)}])
