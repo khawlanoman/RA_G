@@ -6,6 +6,7 @@ from .load_questions import Load_question
 from .retriever import Retriever
 from .index_bm25 import Indexbm25
 from .index_storage import Indexstorage
+from .answer_generate import Answer_generate
 
 if __name__ == "__main__":
     folder_vllm ="./data/raw/vllm-0.10.1"
@@ -18,6 +19,7 @@ if __name__ == "__main__":
     retriever = Retriever()
     indexstor = Indexstorage()
     indexbm25 = Indexbm25()
+    answer_generate = Answer_generate()
 
     source_files = Loader.create_sources_files(files)
     chunk_files = chunker.create_splitters_sources(source_files)
@@ -59,9 +61,10 @@ if __name__ == "__main__":
 
             if k == "question":
                 quest = v 
-            if k == "result":
+            if k == "results":
                 for i in v:
                     chunk_text.append(i.text)
-        print(chunk_text)
+        # print(chunk_text)
         create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        generate_answer = answer_generate.generate_answer(create_prompt)
         break 

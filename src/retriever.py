@@ -14,9 +14,9 @@ class Retriever:
           
             all_data.append({
                 "question_id": q["question_id"],
-               "question:" :q["question"],
+               "question" :q["question"],
                "question_tokens": tokenized_q,
-               "result:": top
+               "results": top
             })
         # print(all_data)
         return all_data
@@ -45,7 +45,7 @@ class Retriever:
             min_source = self.build_minimal_sources(q["result:"])
             search_result = self.build_search_result(
                 q["question_id"],
-                q["question:"],
+                q["question"],
                 min_source
                 )
             student_result.append(search_result)
