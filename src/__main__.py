@@ -33,24 +33,118 @@ def index(max_chunk_size=2000) -> None:
    
     return ("Ingestion complete! Indices saved under data/processed/bm25_storeindex.pkl")
 
-# def search() -> None:
+
+def search(query, k= 1) -> None:
+    pkl_file = "./data/processed/bm25_storeindex.pkl"
+   
+    list_query =[{'rag_questions': [{"question_id":"q1",
+       "question": query
+    }]}]
+    question_list = tokenizer.questions_list(list_query)
+    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
+
+    student_results = retriever.build_student_results(load,k)
+    return(student_results)
+
+
 
 def search_dataset(dataset_path, k, save_directory) -> None:
-    # question_folder = "./data/datasets/UnansweredQuestions"
     pkl_file = "./data/processed/bm25_storeindex.pkl"
-    # fire.Fire()
-
-    # s_files_q = load_question.loade_question(dataset_path)
+   
     input_path = Path(dataset_path)
     read_question = load_question.read_files(dataset_path)
+    # ->
     convert_question = tokenizer.convert_to_lower_question(read_question)
     question_list = tokenizer.questions_list(read_question)
     load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
 
     student_results = retriever.build_student_results(load,k)
-    # print(student_results)
     create_search_results(student_results, save_directory,input_path.name)
     return(f"Saved student_search_results to {save_directory}{input_path.name}")
+
+
+def answer(query, k =1) -> None:
+    pkl_file = "./data/processed/bm25_storeindex.pkl"
+    list_query =[{'rag_questions': [{"question_id":"q1",
+       "question": query
+    }]}]
+    question_list = tokenizer.questions_list(list_query)
+    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
+
+    for d in load:
+        chunk_text = []
+        quest = ""
+        result = []
+        all_answer = []
+        for k, v in  d.items():
+            if k == "question_id":
+                id_q = v
+            if k == "question":
+                quest = v 
+            if k == "results":
+                min_source =retriever.build_minimal_sources(v)
+                for i in v:
+                    chunk_text.append(i.text)
+                    
+                result.append(v)
+
+        # print(min_source)
+        min_source_model = retriever.build_search_result(id_q,quest,min_source)
+        create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        generate_answer = answer_generate.generate_answer(create_prompt)
+        clean_answer = generate_answer.strip()
+    return  clean_answer
+
+def answer_dataset(student_search_results_path , save_directory) -> None:
+    pkl_file = "./data/processed/bm25_storeindex.pkl"
+   
+    input_path = Path(student_search_results_path)
+    read_question = load_question.read_files(student_search_results_path)
+    # ->
+    convert_question = tokenizer.convert_to_lower_question(read_question)
+    question_list = tokenizer.questions_list(read_question)
+    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k = 1)
+    all_answer = []
+    for d in load:
+        chunk_text = []
+        quest = ""
+        result = []
+        
+        for k, v in  d.items():
+            if k == "question_id":
+                id_q = v
+            if k == "question":
+                quest = v 
+            if k == "results":
+                min_source =retriever.build_minimal_sources(v)
+                for i in v:
+                    chunk_text.append(i.text)
+                    
+                result.append(v)
+        # print(min_source)
+        min_source_model = retriever.build_search_result(id_q,quest,min_source)
+        create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        generate_answer = answer_generate.generate_answer(create_prompt)
+        clean_answer = generate_answer.strip()
+        answer_model = MinimalAnswer(
+            question_id=min_source_model.question_id,
+            question= min_source_model.question,
+            retrieved_sources=min_source_model.retrieved_sources,
+            answer=clean_answer
+        )
+        all_answer.append(answer_model)
+        # print("hna:",all_answer)
+    student_result_answer =  StudentSearchResultsAndAnswer(
+        search_results=all_answer,
+        k = 1
+    )
+    create_search_results(student_result_answer, save_directory,input_path.name)
+    return ("Generate answers for a dataset, producing a StudentSearchResultsAndAnswerJSON file.")
+
+# def evaluate(student_search_results_path, data_path) -> None:
+
+
+
 
 if __name__ == "__main__":
     tokenizer =  Tokenizer()
@@ -63,52 +157,3 @@ if __name__ == "__main__":
     # question_folder = "./data/datasets/UnansweredQuestions"
     # pkl_file = "./data/processed/bm25_storeindex.pkl"
     fire.Fire()
-
-    # s_files_q = load_question.loade_question(question_folder)
-
-    # read_question = load_question.read_files(s_files_q)
-    # convert_question = tokenizer.convert_to_lower_question(read_question)
-    # question_list = tokenizer.questions_list(read_question)
-    # load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k=1)
-
-    # student_results = retriever.build_student_results(load,1)
-    # # print(student_results)
-    # create_search_results(student_results, "data/output/search_results/result.json")
-   
-   
-   
-    # for d in load:
-    #     chunk_text = []
-    #     quest = ""
-    #     result = []
-    #     all_answer = []
-    #     for k, v in  d.items():
-    #         if k == "question_id":
-    #             id_q = v
-    #         if k == "question":
-    #             quest = v 
-    #         if k == "results":
-    #             min_source =retriever.build_minimal_sources(v)
-    #             for i in v:
-    #                 chunk_text.append(i.text)
-                    
-    #             result.append(v)
-
-    #     # print(min_source)
-    #     min_source_model = retriever.build_search_result(id_q,quest,min_source)
-    #     create_prompt = answer_generate.create_prompt(quest,chunk_text)
-    #     generate_answer = answer_generate.generate_answer(create_prompt)
-    #     answer_model = MinimalAnswer(
-    #         question_id=min_source_model.question_id,
-    #         question= min_source_model.question,
-    #         retrieved_sources=min_source_model.retrieved_sources,
-    #         answer=generate_answer
-    #     )
-    #     all_answer.append(answer_model)
-    #     break
-    # student_result_answer =  StudentSearchResultsAndAnswer(
-    #     search_results=all_answer,
-    #     k = 5
-    # )
-
-    # print(student_result_answer)

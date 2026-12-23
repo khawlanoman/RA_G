@@ -30,12 +30,13 @@ class Tokenizer:
             list_q = l.values()
             for i in list_q:
                 for k in i:
+                    
                     all_questions.append({
                         "question_id" : k['question_id'],
                         "question": k['question']
                     })
         return all_questions
-
+    
     def tokenize(self, text: str) -> list[str]:
         """Convert text into normalized lowercase tokens."""
         tokens: list[str] = []
