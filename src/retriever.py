@@ -1,14 +1,15 @@
 from .models import MinimalSource, MinimalSourceResults, StudentSearchResults
 import numpy as np
 from .tokenizer import Tokenizer
+from tqdm import tqdm
 class Retriever:
-    
+
     def search_b_indexing(self, questions_list, index_storage,file_path, k) -> None:
         tokenizer = Tokenizer()
         bm , chunk_files = index_storage.load_data(file_path)
        
         all_data = []
-        for q in questions_list:
+        for q in tqdm(questions_list,desc="Building BM25 index",unit="document" ):
             tokenized_q = tokenizer.tokenize(q["question"])
             top = bm.get_top_n(tokenized_q,chunk_files,n=k)
           
@@ -20,7 +21,7 @@ class Retriever:
             })
         # print(all_data)
         return all_data
-    
+
     def build_minimal_sources(self,data) -> list[MinimalSource]:
         sources = []
         for d in data:
@@ -31,17 +32,17 @@ class Retriever:
             )
             sources.append(source)
         return sources
-    
+
     def build_search_result(self,question_id,question, retrieved_sources) -> None:
         return MinimalSourceResults(
             question_id=question_id,
             question=question,
             retrieved_sources=retrieved_sources
         )
-    
+
     def  build_student_results(self,data, k) -> None:
         student_result = []
-        for q in data:
+        for q in tqdm(data,desc=" build_student_results", unit="model"):
             min_source = self.build_minimal_sources(q["results"])
             search_result = self.build_search_result(
                 q["question_id"],
@@ -49,9 +50,7 @@ class Retriever:
                 min_source
                 )
             student_result.append(search_result)
-        
+
         return StudentSearchResults(
             search_results=student_result,
             k = k)
-
-        

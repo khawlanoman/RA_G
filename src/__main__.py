@@ -11,7 +11,7 @@ from .models import MinimalAnswer, StudentSearchResultsAndAnswer
 from .create_output_files import create_search_results
 import fire
 from pathlib import Path
-
+from tqdm import tqdm
 
 def index(max_chunk_size=2000) -> None:
     folder_vllm ="./data/raw/vllm-0.10.1"
@@ -23,7 +23,7 @@ def index(max_chunk_size=2000) -> None:
     chunk_files = chunker.create_splitters_sources(source_files,2000)
     list_tokens = []
 
-    for i in chunk_files:
+    for i in tqdm(chunk_files,desc="Tokenizing",unit="chunk" ):
         list_tokens.append(tokenizer.tokenize(i.text))
 
     score_t = indexbm25.load_bm25(list_tokens)
@@ -44,7 +44,13 @@ def search(query, k= 1) -> None:
     load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
 
     student_results = retriever.build_student_results(load,k)
-    return(student_results)
+    result = student_results.search_results
+    for i in result:
+        re=i.retrieved_sources
+        for  k in re:
+            print(f"{k.file_path}  [{k.first_character_index}:{k.last_character_index}]")
+    # return ()
+    # return(f"{student_results.min_source} [{student_results.first_character_index}:{student_results.last_character_index}]\n")
 
 
 
@@ -105,7 +111,7 @@ def answer_dataset(student_search_results_path , save_directory) -> None:
     question_list = tokenizer.questions_list(read_question)
     load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k = 1)
     all_answer = []
-    for d in load:
+    for d in tqdm(load,desc="Generate Answers",unit="text" ):
         chunk_text = []
         quest = ""
         result = []
@@ -143,6 +149,17 @@ def answer_dataset(student_search_results_path , save_directory) -> None:
 
 # def evaluate(student_search_results_path, data_path) -> None:
 
+def evaluate(student_search_results_path, dataset_path) -> None:
+    load_question = Load_question()
+
+    student_path = Path(student_search_results_path)
+    load_path = Path(dataset_path)
+    read_student_search= load_question.read_files(student_path)
+    read_dataset= load_question.read_files(load_path)
+    # read_path  = load_question.read_files(loada_path)
+    for q in read_student_search:
+        
+    print(read_dataset)
 
 
 

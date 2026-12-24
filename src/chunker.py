@@ -2,6 +2,7 @@ from .loader import Loader
 from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 from pathlib import Path
 from .models import SourceChunk
+from tqdm import tqdm
 class Chunker:
 
     def create_splitter(self,file,chunk_size) -> None:
@@ -30,7 +31,7 @@ class Chunker:
 
     def create_splitters_sources(self,source_files,chunk_size) -> None:
         sources_chunks = []
-        for file in  source_files:
+        for file in  tqdm(source_files,desc="Chunking",unit="file" ):
             splitter = self.create_splitter(file,chunk_size)
             documents = splitter.create_documents(
                     [file.text],

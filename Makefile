@@ -7,10 +7,11 @@ run:
 clean:
 	rm -rf ./src/__pycache__
 	rm -rf .mypy_cache
-	rm -rf ./data/processed/output
+
 
 fclean: clean
-	rm -rf data/processed/output
+	rm -rf data/processed/bm25_storeindex.pkl
+	rm -rf data/output
 
 lint:
 	-python -m mypy ./src\
