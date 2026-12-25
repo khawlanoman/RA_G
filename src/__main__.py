@@ -147,7 +147,6 @@ def answer_dataset(student_search_results_path , save_directory) -> None:
     create_search_results(student_result_answer, save_directory,input_path.name)
     return ("Generate answers for a dataset, producing a StudentSearchResultsAndAnswerJSON file.")
 
-# def evaluate(student_search_results_path, data_path) -> None:
 
 def evaluate(student_search_results_path, dataset_path) -> None:
     load_question = Load_question()
@@ -156,11 +155,36 @@ def evaluate(student_search_results_path, dataset_path) -> None:
     load_path = Path(dataset_path)
     read_student_search= load_question.read_files(student_path)
     read_dataset= load_question.read_files(load_path)
-    # read_path  = load_question.read_files(loada_path)
-    for q in read_student_search:
-        
-    print(read_dataset)
 
+    s_data = []
+    for q in read_student_search:
+        student_data = {}
+        for k in q.values():
+            if isinstance(k,list):
+                for l in k :
+                    if l["question"]:
+                        question = l.get("question")
+                    if l["retrieved_sources"]:
+                        retrieved_data= l.get("retrieved_sources")
+                    student_data=({"question":question,
+                        "source":retrieved_data})
+        s_data.append(student_data)
+
+    # print(s_data)
+    dataset_corr= []
+    for l in read_dataset:
+        data_ques={}
+        for k in l.values():
+            for i in k:
+                if i["question"]:
+                    cor_question = i.get("question")
+                if i["sources"]:
+                    cor_source = i.get("sources")
+                data_ques=({
+                    "question":cor_question,
+                    "source":cor_source})
+        dataset_corr.append(data_ques)
+    print(dataset_corr)
 
 
 if __name__ == "__main__":
