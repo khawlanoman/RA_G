@@ -155,20 +155,23 @@ def evaluate(student_search_results_path, dataset_path) -> None:
     load_path = Path(dataset_path)
     read_student_search= load_question.read_files(student_path)
     read_dataset= load_question.read_files(load_path)
-
+    # print(read_student_search)
     s_data = []
     for q in read_student_search:
         student_data = {}
         for k in q.values():
             if isinstance(k,list):
                 for l in k :
+                    if l["question_id"]:
+                        question_id = l.get("question_id")
                     if l["question"]:
                         question = l.get("question")
                     if l["retrieved_sources"]:
                         retrieved_data= l.get("retrieved_sources")
-                    student_data=({"question":question,
+                    student_data=({"question_id":question_id,
+                        "question":question,
                         "source":retrieved_data})
-        s_data.append(student_data)
+                    s_data.append(student_data)
 
     # print(s_data)
     dataset_corr= []
@@ -176,16 +179,46 @@ def evaluate(student_search_results_path, dataset_path) -> None:
         data_ques={}
         for k in l.values():
             for i in k:
+                # print(i.keys())
+                if i["question_id"]:
+                    cor_id = i.get("question_id")
                 if i["question"]:
                     cor_question = i.get("question")
                 if i["sources"]:
                     cor_source = i.get("sources")
                 data_ques=({
+                    "question_id":cor_id,
                     "question":cor_question,
                     "source":cor_source})
-        dataset_corr.append(data_ques)
-    print(dataset_corr)
-
+                dataset_corr.append(data_ques)
+    # print(dataset_corr)
+    data_ques=[]
+    for k in s_data:
+        correct_q = []
+        
+        for l in dataset_corr:
+                
+            if k["question_id"] == l["question_id"]:
+                for student in k["source"]:  
+                    for correct in l["source"]:  
+                        if student.get("file_path") == correct.get("file_path"):
+                            student_last = student.get("last_character_index")
+                            correct_last = correct.get("last_character_index")
+                            student_first = student.get("first_character_index")
+                            correct_first = correct.get("first_character_index")
+                            intersection = max(0, min(student_last, correct_last) - max(student_first, correct_first))
+                            union = max(student_last, correct_last) - min(student_first, correct_first)
+                            result = intersection / union
+                            if result >= 0.05 and k["question_id"] not in correct_q:
+                                correct_q.append(k["question_id"])          
+    # print(correct_q)
+                rest =  len(correct_q) / len(l["source"])
+                data_ques.append({"question":k["question"],"recall":rest})
+                break
+    # print(data_ques)
+    final = sum([d["recall"] for d in data_ques]) / len(data_ques)           
+    print(final)      
+    # print("Evaluation complete! Check the output for correctness of retrieved sources.")
 
 if __name__ == "__main__":
     tokenizer =  Tokenizer()
