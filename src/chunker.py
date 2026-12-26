@@ -1,11 +1,12 @@
-from .loader import Loader
 from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 from pathlib import Path
 from .models import SourceChunk
 from tqdm import tqdm
+
+
 class Chunker:
 
-    def create_splitter(self,file,chunk_size) -> None:
+    def create_splitter(self, file, chunk_size) -> list:
         file_surf = Path(file.path).suffix
 
         if file_surf == ".py":
@@ -14,38 +15,35 @@ class Chunker:
                 chunk_size=chunk_size,
                 chunk_overlap=200,
                 keep_separator=True,
-                add_start_index = True,
+                add_start_index=True,
                 strip_whitespace=False
             )
-        elif file_surf in {".md",".txt"}:
+        elif file_surf in {".md", ".txt"}:
             splitter = RecursiveCharacterTextSplitter.from_language(
                 language=Language.MARKDOWN,
                 chunk_size=chunk_size,
                 chunk_overlap=200,
                 keep_separator=True,
-                add_start_index = True,
+                add_start_index=True,
                 strip_whitespace=False
             )
-        return(splitter)
+        return (splitter)
 
-
-    def create_splitters_sources(self,source_files,chunk_size) -> None:
+    def create_splitters_sources(self, source_files, chunk_size) -> None:
         sources_chunks = []
-        for file in  tqdm(source_files,desc="Chunking",unit="file" ):
-            splitter = self.create_splitter(file,chunk_size)
+        for file in tqdm(source_files, desc="Chunking", unit="file"):
+            splitter = self.create_splitter(file, chunk_size)
             documents = splitter.create_documents(
                     [file.text],
                     metadatas=[{"source": str(file.path)}])
             for doc in documents:
 
-                last_idx = (doc.metadata["start_index"] + len(doc.page_content)) -1
-                
+                last_idx = (doc.metadata["start_index"]
+                            + len(doc.page_content)) - 1
                 chunk = SourceChunk(path=file.path,
-                                    first_index= doc.metadata["start_index"],
-                                    last_index= last_idx,
-                                    text= doc.page_content
+                                    first_index=doc.metadata["start_index"],
+                                    last_index=last_idx,
+                                    text=doc.page_content
                                     )
                 sources_chunks.append(chunk)
         return sources_chunks
-
- 

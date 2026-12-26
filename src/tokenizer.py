@@ -1,9 +1,8 @@
 
 import string
-
-from caseutil import to_lower
 from nltk.stem import PorterStemmer
 from stopwords import get_stopwords
+
 
 _PUNCT_TO_SPACE = str.maketrans(
     {char: " " for char in string.punctuation if char != "_"}
@@ -11,32 +10,32 @@ _PUNCT_TO_SPACE = str.maketrans(
 _STEMMER = PorterStemmer()
 _STOPWORDS = frozenset(get_stopwords("english"))
 
+
 class Tokenizer:
 
     def convert_to_lower_question(self, list_questions) -> None:
-        
+
         all_questions_lower = []
-        for l in list_questions:
-            list_q = l.values()
+        for n in list_questions:
+            list_q = n.values()
             for i in list_q:
                 for k in i:
                     question = k['question'].lower()
                     all_questions_lower.append(question)
         return (all_questions_lower)
-    
-    def questions_list(self,list_questions) -> list[str]:
+
+    def questions_list(self, list_questions) -> list[str]:
         all_questions = []
-        for l in list_questions:
-            list_q = l.values()
+        for k in list_questions:
+            list_q = k.values()
             for i in list_q:
                 for k in i:
-                    
                     all_questions.append({
-                        "question_id" : k['question_id'],
+                        "question_id": k['question_id'],
                         "question": k['question']
                     })
         return all_questions
-    
+
     def tokenize(self, text: str) -> list[str]:
         """Convert text into normalized lowercase tokens."""
         tokens: list[str] = []
