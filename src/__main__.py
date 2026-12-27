@@ -120,45 +120,48 @@ def answer(query, k=1) -> None:
     return clean_answer
 
 def answer_dataset(student_search_results_path, save_directory) -> None:
-    input_path = Path(student_search_results_path)
-    if not input_path.is_file():
+    load_question = Load_question()
+    answer_generate = Answer_generate()
+
+    student_path = Path(student_search_results_path)
+    load_path = Path(save_directory)
+    if not student_path.is_file():
         return ("Error: student_search_results_path must be a file")
-    # if not isinstance(cor_path, Path):
-    #     return ("Error: save_directory must be a Dir or file")
-    pkl_file = "./data/processed/bm25_storeindex.pkl"
-   
-    
-    read_question = load_question.read_files(student_search_results_path)
-    # ->
-    convert_question = tokenizer.convert_to_lower_question(read_question)
-    question_list = tokenizer.questions_list(read_question)
-    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k = 1)
+    if not load_path.is_dir():
+        return ("Error: dataset_path must be a file")
+
+    read_student_search= load_question.read_files(student_path)
+    # read_dataset= load_question.read_files(load_path)
+
+    # s_data = []
     all_answer = []
-    for d in tqdm(load,desc="Generate Answers",unit="text" ):
-        chunk_text = []
-        quest = ""
-        result = []
-        
-        for k, v in  d.items():
-            if k == "question_id":
-                id_q = v
-            if k == "question":
-                quest = v 
-            if k == "results":
-                min_source =retriever.build_minimal_sources(v)
-                for i in v:
-                    chunk_text.append(i.text)
-                    
-                result.append(v)
+    for q in read_student_search:
+        # student_data = {}
+        for k in q.values():
+            if isinstance(k,list):
+                for l in k :
+                    if l["question_id"]:
+                        question_id = l.get("question_id")
+                    if l["question"]:
+                        question = l.get("question")
+                    if l["retrieved_sources"]:
+                        retrieved_data= l.get("retrieved_sources")
+                    # student_data=({"question_id":question_id,
+                    #     "question":question,
+                    #     "source":retrieved_data})
+                    # s_data.append(student_data)
         # print(min_source)
-        min_source_model = retriever.build_search_result(id_q,quest,min_source)
-        create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        # min_source_model = retriever.build_search_result(question_id,question,retrieved_data)
+        # print(retrieved_data,"\n")
+        read_texts= answer_generate.read_texts_chunks(retrieved_data)
+        # print("read_texts:",read_texts,"\n")
+        create_prompt = answer_generate.create_prompt(question,read_texts)
         generate_answer = answer_generate.generate_answer(create_prompt)
         clean_answer = generate_answer.strip()
         answer_model = MinimalAnswer(
-            question_id=min_source_model.question_id,
-            question= min_source_model.question,
-            retrieved_sources=min_source_model.retrieved_sources,
+            question_id=question_id,
+            question=question,
+            retrieved_sources=read_texts,
             answer=clean_answer
         )
         all_answer.append(answer_model)

@@ -1,9 +1,11 @@
+import json
+
 class Answer_generate():
 
     def create_prompt(self, question, texts) -> str:
 
         text_list = ""
-
+       
         for ind, t in enumerate(texts, start=1):
             text_list += f"\n--- CHUNK {ind} ---\n{t}\n"
 
@@ -54,3 +56,17 @@ class Answer_generate():
         answer = tokenize.decode(outputs[0][inputs["input_ids"].shape[1]:],
                                  skip_special_tokens=True)
         return answer
+
+    def read_texts_chunks(self, data) -> list[str]:
+        all_text_chunks = []
+
+        for i in data:
+            with open(i.get("file_path"), "r", encoding="utf-8") as file:
+                context = file.read()
+
+                first_index = i.get("first_character_index")
+                last_index = i.get("last_character_index")
+
+                all_text_chunks.append(context[first_index:last_index])
+
+        return all_text_chunks
