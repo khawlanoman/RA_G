@@ -4,7 +4,7 @@ from .models import SourceFile
 
 class Loader:
 
-    def loader_path(folder_vllm) -> None:
+    def loader_path(self, folder_vllm: str | Path) -> list:
 
         list_files = []
 
@@ -13,7 +13,8 @@ class Loader:
                 list_files.append(file.as_posix())
         return (list_files)
 
-    def create_sources_files(py_file_list: list[str]) -> list[SourceFile]:
+    def create_sources_files(self,
+                             py_file_list: list[str]) -> list[SourceFile]:
         all_sources = []
         for k in py_file_list:
             try:

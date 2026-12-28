@@ -6,7 +6,8 @@ from tqdm import tqdm
 
 class Chunker:
 
-    def create_splitter(self, file, chunk_size) -> list:
+    def create_splitter(self, file: SourceChunk,
+                        chunk_size: int) -> RecursiveCharacterTextSplitter:
         file_surf = Path(file.path).suffix
 
         if file_surf == ".py":
@@ -29,7 +30,8 @@ class Chunker:
             )
         return (splitter)
 
-    def create_splitters_sources(self, source_files, chunk_size) -> None:
+    def create_splitters_sources(self, source_files: dict,
+                                 chunk_size: int) -> list:
         sources_chunks = []
         for file in tqdm(source_files, desc="Chunking", unit="file"):
             splitter = self.create_splitter(file, chunk_size)

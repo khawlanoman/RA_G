@@ -1,11 +1,8 @@
-import json
-
 class Answer_generate():
 
-    def create_prompt(self, question, texts) -> str:
+    def create_prompt(self, question: str, texts: list) -> str:
 
         text_list = ""
-       
         for ind, t in enumerate(texts, start=1):
             text_list += f"\n--- CHUNK {ind} ---\n{t}\n"
 
@@ -40,7 +37,7 @@ class Answer_generate():
 
         return full_prompt
 
-    def generate_answer(self, prompt) -> None:
+    def generate_answer(self, prompt: str) -> str:
         from transformers import AutoTokenizer, AutoModelForCausalLM
         tokenize = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B")
         model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-0.6B")
@@ -49,7 +46,7 @@ class Answer_generate():
 
         outputs = model.generate(
             **inputs,
-            max_new_tokens=100,
+            max_new_tokens=50,
             do_sample=False
         )
 
@@ -57,7 +54,7 @@ class Answer_generate():
                                  skip_special_tokens=True)
         return answer
 
-    def read_texts_chunks(self, data) -> list[str]:
+    def read_texts_chunks(self, data: list) -> list[str]:
         all_text_chunks = []
 
         for i in data:

@@ -84,40 +84,36 @@ def search_dataset(dataset_path, k, save_directory) -> None:
 
 
 def answer(query, k=1) -> None:
-    if not isinstance(k, int)  or k <= 0:
+    if not isinstance(k, int) or k <= 0:
         return ("Error: k must be a  number and positive")
-    if not isinstance(query,str):
+    if not isinstance(query, str):
         return ("Error: query must be a string ")
     pkl_file = "./data/processed/bm25_storeindex.pkl"
-    list_query =[{'rag_questions': [{"question_id":"q1",
-       "question": query
-    }]}]
+    list_query = [{'rag_questions': [{"question_id": "q1",
+                                      "question": query}]}]
     question_list = tokenizer.questions_list(list_query)
-    load = retriever.search_b_indexing( question_list, indexstor, pkl_file, k)
+    load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
 
     for d in load:
         chunk_text = []
         quest = ""
         result = []
-        all_answer = []
-        for k, v in  d.items():
-            if k == "question_id":
-                id_q = v
+        for k, v in d.items():
+            # if k == "question_id":
+            #     # id_q = v
             if k == "question":
-                quest = v 
+                quest = v
             if k == "results":
-                min_source =retriever.build_minimal_sources(v)
+                # min_source =retriever.build_minimal_sources(v)
                 for i in v:
                     chunk_text.append(i.text)
-                    
                 result.append(v)
 
-        # print(min_source)
-        min_source_model = retriever.build_search_result(id_q,quest,min_source)
-        create_prompt = answer_generate.create_prompt(quest,chunk_text)
+        create_prompt = answer_generate.create_prompt(quest, chunk_text)
         generate_answer = answer_generate.generate_answer(create_prompt)
         clean_answer = generate_answer.strip()
     return clean_answer
+
 
 def answer_dataset(student_search_results_path, save_directory) -> None:
     load_question = Load_question()
@@ -130,48 +126,39 @@ def answer_dataset(student_search_results_path, save_directory) -> None:
     if not load_path.is_dir():
         return ("Error: dataset_path must be a file")
 
-    read_student_search= load_question.read_files(student_path)
-    # read_dataset= load_question.read_files(load_path)
+    read_student_search = load_question.read_files(student_path)
 
-    # s_data = []
     all_answer = []
-    for q in read_student_search:
-        # student_data = {}
-        for k in q.values():
-            if isinstance(k,list):
-                for l in k :
-                    if l["question_id"]:
-                        question_id = l.get("question_id")
-                    if l["question"]:
-                        question = l.get("question")
-                    if l["retrieved_sources"]:
-                        retrieved_data= l.get("retrieved_sources")
-                    # student_data=({"question_id":question_id,
-                    #     "question":question,
-                    #     "source":retrieved_data})
-                    # s_data.append(student_data)
-        # print(min_source)
-        # min_source_model = retriever.build_search_result(question_id,question,retrieved_data)
-        # print(retrieved_data,"\n")
-        read_texts= answer_generate.read_texts_chunks(retrieved_data)
-        # print("read_texts:",read_texts,"\n")
-        create_prompt = answer_generate.create_prompt(question,read_texts)
-        generate_answer = answer_generate.generate_answer(create_prompt)
-        clean_answer = generate_answer.strip()
-        answer_model = MinimalAnswer(
-            question_id=question_id,
-            question=question,
-            retrieved_sources=read_texts,
-            answer=clean_answer
-        )
-        all_answer.append(answer_model)
-        # print("hna:",all_answer)
-    student_result_answer =  StudentSearchResultsAndAnswer(
+    questions = [
+        item
+        for data in read_student_search
+        for value in data.values() if isinstance(value, list)
+        for item in value
+    ]
+
+    for i, item in enumerate(questions, 1):
+        # start = time.time()
+        print(f"[{i}/{len(questions)}] reading chunks...", flush=True)
+        sources = item["retrieved_sources"]
+        texts = answer_generate.read_texts_chunks(sources)
+        prompt = answer_generate.create_prompt(item["question"], texts)
+        answer = answer_generate.generate_answer(prompt).strip()
+
+        all_answer.append(MinimalAnswer(
+            question_id=item["question_id"],
+            question=item["question"],
+            retrieved_sources=sources,
+            answer=answer,
+        ))
+
+    student_result_answer = StudentSearchResultsAndAnswer(
         search_results=all_answer,
-        k = 1
+        k=1
     )
-    create_search_results(student_result_answer, save_directory,input_path.name)
-    return ("Generate answers for a dataset, producing a StudentSearchResultsAndAnswerJSON file.")
+    create_search_results(student_result_answer,
+                          save_directory, student_path.name)
+    return ("Generate answers for a dataset, producing a"
+            "StudentSearchResultsAndAnswerJSON file.")
 
 
 def evaluate(student_search_results_path, dataset_path) -> None:
@@ -184,74 +171,74 @@ def evaluate(student_search_results_path, dataset_path) -> None:
     if not load_path.is_file():
         return ("Error: dataset_path must be a file")
 
-    read_student_search= load_question.read_files(student_path)
-    read_dataset= load_question.read_files(load_path)
+    read_student_search = load_question.read_files(student_path)
+    read_dataset = load_question.read_files(load_path)
 
     s_data = []
     for q in read_student_search:
         student_data = {}
         for k in q.values():
-            if isinstance(k,list):
-                for l in k :
-                    if l["question_id"]:
-                        question_id = l.get("question_id")
-                    if l["question"]:
-                        question = l.get("question")
-                    if l["retrieved_sources"]:
-                        retrieved_data= l.get("retrieved_sources")
-                    student_data=({"question_id":question_id,
-                        "question":question,
-                        "source":retrieved_data})
+            if isinstance(k, list):
+                for q in k:
+                    if q["question_id"]:
+                        question_id = q.get("question_id")
+                    if q["question"]:
+                        question = q.get("question")
+                    if q["retrieved_sources"]:
+                        retrieved_data = q.get("retrieved_sources")
+                    student_data = ({"question_id": question_id,
+                                     "question": question,
+                                     "source": retrieved_data})
                     s_data.append(student_data)
 
-    dataset_corr= []
-    for l in read_dataset:
-        data_ques={}
-        for k in l.values():
+    dataset_corr = []
+    for t in read_dataset:
+        data_ques = {}
+        for k in t.values():
             for i in k:
-
                 if i["question_id"]:
                     cor_id = i.get("question_id")
                 if i["question"]:
                     cor_question = i.get("question")
                 if i["sources"]:
                     cor_source = i.get("sources")
-                data_ques=({
-                    "question_id":cor_id,
-                    "question":cor_question,
-                    "source":cor_source})
+                data_ques = ({
+                    "question_id": cor_id,
+                    "question": cor_question,
+                    "source": cor_source})
                 dataset_corr.append(data_ques)
 
-    data_ques=[]
+    data_ques = []
     for k in s_data:
         correct_q = []
-        
-        for l in dataset_corr:
-
-            if k["question_id"] == l["question_id"]:
-                for student in k["source"]:  
-                    for correct in l["source"]:  
-                        if student.get("file_path") == correct.get("file_path"):
-                            student_last = student.get("last_character_index")
-                            correct_last = correct.get("last_character_index")
-                            student_first = student.get("first_character_index")
-                            correct_first = correct.get("first_character_index")
-                            intersection = max(0, min(student_last, correct_last) - max(student_first, correct_first))
-                            union = max(student_last, correct_last) - min(student_first, correct_first)
+        for p in dataset_corr:
+            if k["question_id"] == p["question_id"]:
+                for sdt in k["source"]:
+                    for crt in p["source"]:
+                        if sdt.get("file_path") == crt.get("file_path"):
+                            sdt_last = sdt.get("last_character_index")
+                            crt_last = crt.get("last_character_index")
+                            sdt_first = sdt.get("first_character_index")
+                            crt_first = crt.get("first_character_index")
+                            intersection = (max(0, min(sdt_last, crt_last) -
+                                                max(sdt_first, crt_first)))
+                            union = (max(sdt_last, crt_last) -
+                                     min(sdt_first, crt_first))
                             result = intersection / union
-                            if result >= 0.05 and k["question_id"] not in correct_q:
-                                correct_q.append(k["question_id"])          
+                            if (result >= 0.05 and
+                                    k["question_id"] not in correct_q):
+                                correct_q.append(k["question_id"])
 
-                rest =  len(correct_q) / len(l["source"])
-                data_ques.append({"question":k["question"],"recall":rest})
-                break
+                rest = len(correct_q) / len(p["source"])
+                data_ques.append({"question": k["question"],
+                                  "recall": rest})
 
-    final = sum([d["recall"] for d in data_ques]) / len(data_ques)           
-    print(final)      
+    final = sum([d["recall"] for d in data_ques]) / len(data_ques)
+    print(final)
 
 
 if __name__ == "__main__":
-    tokenizer =  Tokenizer()
+    tokenizer = Tokenizer()
     load_question = Load_question()
     retriever = Retriever()
     indexstor = Indexstorage()
