@@ -2,14 +2,16 @@ from .models import MinimalSource, MinimalSourceResults, StudentSearchResults
 from .tokenizer import Tokenizer
 from tqdm import tqdm
 from pathlib import Path
-from .index_storage import IndexStorage
+from .index_storage import Indexstorage
 
 
 class Retriever:
-
+    """ this class for  seach the best chunks for the question
+    and build minimal sources and MinimalSourceResults StudentSearchResults"""
     def search_b_indexing(self, questions_list: list,
-                          index_storage: IndexStorage,
+                          index_storage: Indexstorage,
                           file_path: str | Path, k: int) -> list:
+        """ this method for search to the top chunks  for each question"""
         tokenizer = Tokenizer()
         bm, chunk_files = index_storage.load_data(file_path)
         all_data = []
@@ -28,6 +30,7 @@ class Retriever:
         return all_data
 
     def build_minimal_sources(self, data: list) -> list[MinimalSource]:
+        """ this method for build minimal sources model"""
         sources = []
         for d in data:
             source = MinimalSource(
@@ -40,6 +43,7 @@ class Retriever:
 
     def build_search_result(self, question_id: str, question: str,
                             retrieved_sources: list) -> MinimalSourceResults:
+        """ this method for build minimal source result model"""
         return MinimalSourceResults(
             question_id=question_id,
             question=question,
@@ -47,6 +51,7 @@ class Retriever:
         )
 
     def build_student_results(self, data: list, k: int) -> None:
+        """ this method for build StudentSearchResults model"""
         student_result = []
         for q in tqdm(data, desc=" build_student_results", unit="model"):
             min_source = self.build_minimal_sources(q["results"])

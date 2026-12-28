@@ -12,19 +12,10 @@ _STOPWORDS = frozenset(get_stopwords("english"))
 
 
 class Tokenizer:
-
-    def convert_to_lower_question(self, list_questions: list) -> list:
-
-        all_questions_lower = []
-        for n in list_questions:
-            list_q = n.values()
-            for i in list_q:
-                for k in i:
-                    question = k['question'].lower()
-                    all_questions_lower.append(question)
-        return (all_questions_lower)
+    """ this class for tokenizection part """
 
     def questions_list(self, list_questions: list) -> list:
+        """ this method for  create a list of questions"""
         all_questions = []
         for k in list_questions:
             list_q = k.values()

@@ -14,15 +14,18 @@ from pathlib import Path
 from tqdm import tqdm
 
 
-def index(max_chunk_size=2000) -> None:
+def index(max_chunk_size: int) -> str:
+    """this function for indexing part is split
+        the context of source files  to chunks and save it to a pkl file """
+    loader = Loader()
     if not isinstance(max_chunk_size, int) or max_chunk_size <= 0:
         return ("Error: max_chunk_size must be a number and positive ")
     folder_vllm = "./data/raw/vllm-0.10.1"
     pkl_file = "./data/processed/bm25_storeindex.pkl"
-    files = Loader.loader_path(folder_vllm)
+    files = loader.loader_path(folder_vllm)
     chunker = Chunker()
     tokenizer = Tokenizer()
-    source_files = Loader.create_sources_files(files)
+    source_files = loader.create_sources_files(files)
     chunk_files = chunker.create_splitters_sources(source_files, 2000)
     list_tokens = []
 
@@ -38,7 +41,9 @@ def index(max_chunk_size=2000) -> None:
             "data/processed/bm25_storeindex.pkl")
 
 
-def search(query, k=1) -> None:
+def search(query: str, k: int) -> str:
+    """ this function for seach the best chunks
+        for one questions by the number chunks we want (k)"""
     if not isinstance(k, int) or k <= 0:
         return ("Error: k must be a  number and positive")
     if not isinstance(query, str):
@@ -52,27 +57,25 @@ def search(query, k=1) -> None:
 
     student_results = retriever.build_student_results(load, k)
     result = student_results.search_results
+    all_search = ""
     for i in result:
         re = i.retrieved_sources
         for k in re:
-            print(f"{k.file_path} [{k.first_character_index}"
-                  f":{k.last_character_index}]")
+            all_search += (f"{k.file_path} [{k.first_character_index}"
+                           f":{k.last_character_index}]\n")
+    return all_search
 
 
-def search_dataset(dataset_path, k, save_directory) -> None:
-    """hadi ba9i """
+def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
+    """this function for search the best chunks
+    to the questions and save the reesult in a json file """
     input_path = Path(dataset_path)
-    cor_path = Path(save_directory)
     if not input_path.is_file():
         return ("Error: query must be a file")
     if not isinstance(k, int) or k <= 0:
         return ("Error: k must be a  number and positive")
-    if not isinstance(cor_path, Path):
-        return ("Error: save_directory must be a Dir or file")
 
     pkl_file = "./data/processed/bm25_storeindex.pkl"
-
-    # ->
     read_question = load_question.read_files(dataset_path)
     question_list = tokenizer.questions_list(read_question)
     load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
@@ -83,7 +86,8 @@ def search_dataset(dataset_path, k, save_directory) -> None:
             f"{save_directory}/{input_path.name}")
 
 
-def answer(query, k=1) -> None:
+def answer(query: str, k: int) -> str:
+    """this function for generate a answer for one question"""
     if not isinstance(k, int) or k <= 0:
         return ("Error: k must be a  number and positive")
     if not isinstance(query, str):
@@ -99,12 +103,10 @@ def answer(query, k=1) -> None:
         quest = ""
         result = []
         for k, v in d.items():
-            # if k == "question_id":
-            #     # id_q = v
+
             if k == "question":
                 quest = v
             if k == "results":
-                # min_source =retriever.build_minimal_sources(v)
                 for i in v:
                     chunk_text.append(i.text)
                 result.append(v)
@@ -115,16 +117,16 @@ def answer(query, k=1) -> None:
     return clean_answer
 
 
-def answer_dataset(student_search_results_path, save_directory) -> None:
+def answer_dataset(student_search_results_path: str,
+                   save_directory: str) -> str:
+    """ this function for generate the answers for a
+    group of questions  and save the data in  a json file"""
     load_question = Load_question()
     answer_generate = Answer_generate()
 
     student_path = Path(student_search_results_path)
-    load_path = Path(save_directory)
     if not student_path.is_file():
         return ("Error: student_search_results_path must be a file")
-    if not load_path.is_dir():
-        return ("Error: dataset_path must be a file")
 
     read_student_search = load_question.read_files(student_path)
 
@@ -136,9 +138,8 @@ def answer_dataset(student_search_results_path, save_directory) -> None:
         for item in value
     ]
 
-    for i, item in enumerate(questions, 1):
-        # start = time.time()
-        print(f"[{i}/{len(questions)}] reading chunks...", flush=True)
+    for item in tqdm(questions, desc="generate_answer"):
+
         sources = item["retrieved_sources"]
         texts = answer_generate.read_texts_chunks(sources)
         prompt = answer_generate.create_prompt(item["question"], texts)
@@ -161,7 +162,12 @@ def answer_dataset(student_search_results_path, save_directory) -> None:
             "StudentSearchResultsAndAnswerJSON file.")
 
 
-def evaluate(student_search_results_path, dataset_path) -> None:
+def evaluate(student_search_results_path: str,
+             dataset_path: str) -> str | float:
+    """ this function for calculate the correct chunks
+    path by compare the student_search_result with dataset
+    we have before, for dataset_code must
+    the result >= 50% = 0.50 and for dataset docs result >=80% = 0.80"""
     load_question = Load_question()
 
     student_path = Path(student_search_results_path)
@@ -193,7 +199,7 @@ def evaluate(student_search_results_path, dataset_path) -> None:
 
     dataset_corr = []
     for t in read_dataset:
-        data_ques = {}
+        data_ques_dict = {}
         for k in t.values():
             for i in k:
                 if i["question_id"]:
@@ -202,11 +208,11 @@ def evaluate(student_search_results_path, dataset_path) -> None:
                     cor_question = i.get("question")
                 if i["sources"]:
                     cor_source = i.get("sources")
-                data_ques = ({
+                data_ques_dict = ({
                     "question_id": cor_id,
                     "question": cor_question,
                     "source": cor_source})
-                dataset_corr.append(data_ques)
+                dataset_corr.append(data_ques_dict)
 
     data_ques = []
     for k in s_data:
@@ -234,7 +240,7 @@ def evaluate(student_search_results_path, dataset_path) -> None:
                                   "recall": rest})
 
     final = sum([d["recall"] for d in data_ques]) / len(data_ques)
-    print(final)
+    return (final)
 
 
 if __name__ == "__main__":
@@ -245,6 +251,7 @@ if __name__ == "__main__":
     indexbm25 = Indexbm25()
     answer_generate = Answer_generate()
 
-    # question_folder = "./data/datasets/UnansweredQuestions"
-    # pkl_file = "./data/processed/bm25_storeindex.pkl"
-    fire.Fire()
+    try:
+        fire.Fire()
+    except Exception as error:
+        print(error)

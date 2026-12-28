@@ -5,9 +5,12 @@ from tqdm import tqdm
 
 
 class Chunker:
+    """ this class is for chunking part"""
 
     def create_splitter(self, file: SourceChunk,
                         chunk_size: int) -> RecursiveCharacterTextSplitter:
+        """ this methods for split the context of files
+        to chunks this for python files"""
         file_surf = Path(file.path).suffix
 
         if file_surf == ".py":
@@ -32,6 +35,8 @@ class Chunker:
 
     def create_splitters_sources(self, source_files: dict,
                                  chunk_size: int) -> list:
+        """ this methods for split the context of files
+        to chunks this for markdown files"""
         sources_chunks = []
         for file in tqdm(source_files, desc="Chunking", unit="file"):
             splitter = self.create_splitter(file, chunk_size)

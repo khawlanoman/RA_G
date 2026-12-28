@@ -1,7 +1,10 @@
 class Answer_generate():
+    """ this class for generate the answers for
+    the question we take as a input """
 
     def create_prompt(self, question: str, texts: list) -> str:
-
+        """ this method for create the prompt to use it
+        whe we generate the answer in the model """
         text_list = ""
         for ind, t in enumerate(texts, start=1):
             text_list += f"\n--- CHUNK {ind} ---\n{t}\n"
@@ -34,10 +37,10 @@ class Answer_generate():
 
     answer:
     """
-
         return full_prompt
 
     def generate_answer(self, prompt: str) -> str:
+        """ this method for generate the answers """
         from transformers import AutoTokenizer, AutoModelForCausalLM
         tokenize = AutoTokenizer.from_pretrained("Qwen/Qwen3-0.6B")
         model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen3-0.6B")
@@ -55,6 +58,7 @@ class Answer_generate():
         return answer
 
     def read_texts_chunks(self, data: list) -> list[str]:
+        """ this method for read the text of chunks  from the files """
         all_text_chunks = []
 
         for i in data:
