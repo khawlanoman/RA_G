@@ -28,6 +28,8 @@ class Answer_generate():
     9. Do not use line breaks, bullet points, numbered lists,
     or Markdown formatting.
     10. Start directly with the answer.
+    11. If the provided context does not contain enough information
+    to answer the question, return exactly: No answer
 
     CONTEXT:
     {text_list}

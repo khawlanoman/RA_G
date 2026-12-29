@@ -3,6 +3,7 @@ from .tokenizer import Tokenizer
 from tqdm import tqdm
 from pathlib import Path
 from .index_storage import Indexstorage
+from typing import List
 
 
 class Retriever:
@@ -17,16 +18,23 @@ class Retriever:
         all_data = []
         for q in tqdm(questions_list, desc="Building BM25 index",
                       unit="document"):
-            tokenized_q = tokenizer.tokenize(q["question"])
-            top = bm.get_top_n(tokenized_q, chunk_files, n=k)
+            if not q["question"]:
+                all_data.append({
+                    "question_id": q["question_id"],
+                    "question": "",
+                    "question_tokens": "",
+                    "results": []
+                })
+            else:
+                tokenized_q = tokenizer.tokenize(q["question"])
+                top = bm.get_top_n(tokenized_q, chunk_files, n=k)
 
-            all_data.append({
-                "question_id": q["question_id"],
-                "question": q["question"],
-                "question_tokens": tokenized_q,
-                "results": top
-            })
-
+                all_data.append({
+                    "question_id": q["question_id"],
+                    "question": q["question"],
+                    "question_tokens": tokenized_q,
+                    "results": top
+                })
         return all_data
 
     def build_minimal_sources(self, data: list) -> list[MinimalSource]:
@@ -42,7 +50,8 @@ class Retriever:
         return sources
 
     def build_search_result(self, question_id: str, question: str,
-                            retrieved_sources: list) -> MinimalSourceResults:
+                            retrieved_sources: List[MinimalSource]
+                            ) -> MinimalSourceResults:
         """ this method for build minimal source result model"""
         return MinimalSourceResults(
             question_id=question_id,
@@ -50,7 +59,8 @@ class Retriever:
             retrieved_sources=retrieved_sources
         )
 
-    def build_student_results(self, data: list, k: int) -> None:
+    def build_student_results(self, data: list,
+                              k: int) -> StudentSearchResults:
         """ this method for build StudentSearchResults model"""
         student_result = []
         for q in tqdm(data, desc=" build_student_results", unit="model"):

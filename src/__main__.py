@@ -12,6 +12,7 @@ from .create_output_files import create_search_results
 import fire
 from pathlib import Path
 from tqdm import tqdm
+import time
 
 
 def index(max_chunk_size: int) -> str:
@@ -35,7 +36,6 @@ def index(max_chunk_size: int) -> str:
     score_t = indexbm25.load_bm25(list_tokens)
     data = [score_t, chunk_files]
     indexstor.save_data(data, pkl_file)
-    # load_data = indexstor.load_data(pkl_file)
 
     return ("Ingestion complete! Indices saved under"
             "data/processed/bm25_storeindex.pkl")
@@ -48,6 +48,8 @@ def search(query: str, k: int) -> str:
         return ("Error: k must be a  number and positive")
     if not isinstance(query, str):
         return ("Error: query must be a string ")
+    if not query.strip():
+        return ""
     pkl_file = "./data/processed/bm25_storeindex.pkl"
 
     list_query = [{'rag_questions': [{"question_id": "q1",
@@ -58,11 +60,13 @@ def search(query: str, k: int) -> str:
     student_results = retriever.build_student_results(load, k)
     result = student_results.search_results
     all_search = ""
+
     for i in result:
         re = i.retrieved_sources
-        for k in re:
-            all_search += (f"{k.file_path} [{k.first_character_index}"
-                           f":{k.last_character_index}]\n")
+        for a in re:
+            all_search += (f"{a.file_path} [{a.first_character_index}"
+                           f":{a.last_character_index}]\n")
+
     return all_search
 
 
@@ -77,6 +81,10 @@ def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
 
     pkl_file = "./data/processed/bm25_storeindex.pkl"
     read_question = load_question.read_files(dataset_path)
+    # if not isinstance(read_question, str):
+    #     print(read_question)
+    #     return
+
     question_list = tokenizer.questions_list(read_question)
     load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
 
@@ -92,16 +100,18 @@ def answer(query: str, k: int) -> str:
         return ("Error: k must be a  number and positive")
     if not isinstance(query, str):
         return ("Error: query must be a string ")
+    if not query.strip():
+        return ("Error: Question cannot be empty")
     pkl_file = "./data/processed/bm25_storeindex.pkl"
     list_query = [{'rag_questions': [{"question_id": "q1",
                                       "question": query}]}]
-    question_list = tokenizer.questions_list(list_query)
-    load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
+    question_list = tokenizer.questions_for_answer(list_query)
 
+    load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
+    # print(load)
     for d in load:
         chunk_text = []
         quest = ""
-        result = []
         for k, v in d.items():
 
             if k == "question":
@@ -109,8 +119,7 @@ def answer(query: str, k: int) -> str:
             if k == "results":
                 for i in v:
                     chunk_text.append(i.text)
-                result.append(v)
-
+        # print(chunk_text)
         create_prompt = answer_generate.create_prompt(quest, chunk_text)
         generate_answer = answer_generate.generate_answer(create_prompt)
         clean_answer = generate_answer.strip()
@@ -128,8 +137,11 @@ def answer_dataset(student_search_results_path: str,
     if not student_path.is_file():
         return ("Error: student_search_results_path must be a file")
 
-    read_student_search = load_question.read_files(student_path)
+    read_student_search = load_question.read_seach_file(student_path)
 
+    # if isinstance(read_student_search, str):
+    #     print(read_student_search)
+    #     return
     all_answer = []
     questions = [
         item
@@ -177,15 +189,23 @@ def evaluate(student_search_results_path: str,
     if not load_path.is_file():
         return ("Error: dataset_path must be a file")
 
-    read_student_search = load_question.read_files(student_path)
+    read_student_search = load_question.read_seach_file(student_path)
     read_dataset = load_question.read_files(load_path)
-
+    # if isinstance(read_student_search, str):
+    #     print(read_student_search)
+    #     return
+    # if isinstance(read_dataset, str):
+    #     print(read_dataset)
+    #     return
     s_data = []
-    for q in read_student_search:
+    # print(read_student_search)
+    for p in read_student_search:
         student_data = {}
-        for k in q.values():
+        for k in p.values():
+
             if isinstance(k, list):
                 for q in k:
+                    # print(q)
                     if q["question_id"]:
                         question_id = q.get("question_id")
                     if q["question"]:
@@ -196,23 +216,25 @@ def evaluate(student_search_results_path: str,
                                      "question": question,
                                      "source": retrieved_data})
                     s_data.append(student_data)
-
+    # print("lawal sala")
     dataset_corr = []
     for t in read_dataset:
         data_ques_dict = {}
-        for k in t.values():
-            for i in k:
-                if i["question_id"]:
-                    cor_id = i.get("question_id")
-                if i["question"]:
-                    cor_question = i.get("question")
-                if i["sources"]:
-                    cor_source = i.get("sources")
-                data_ques_dict = ({
-                    "question_id": cor_id,
-                    "question": cor_question,
-                    "source": cor_source})
-                dataset_corr.append(data_ques_dict)
+
+        for k in t:
+            if isinstance(k, list):
+                for i in k:
+                    if i.question_id:
+                        cor_id = i.question_id
+                    if i.question:
+                        cor_question = i.question
+                    if i.sources:
+                        cor_source = i.sources
+                    data_ques_dict = ({
+                        "question_id": cor_id,
+                        "question": cor_question,
+                        "source": cor_source})
+                    dataset_corr.append(data_ques_dict)
 
     data_ques = []
     for k in s_data:
@@ -221,11 +243,12 @@ def evaluate(student_search_results_path: str,
             if k["question_id"] == p["question_id"]:
                 for sdt in k["source"]:
                     for crt in p["source"]:
-                        if sdt.get("file_path") == crt.get("file_path"):
+                        # print(type(crt))
+                        if sdt.get("file_path") == crt.file_path:
                             sdt_last = sdt.get("last_character_index")
-                            crt_last = crt.get("last_character_index")
+                            crt_last = crt.last_character_index
                             sdt_first = sdt.get("first_character_index")
-                            crt_first = crt.get("first_character_index")
+                            crt_first = crt.first_character_index
                             intersection = (max(0, min(sdt_last, crt_last) -
                                                 max(sdt_first, crt_first)))
                             union = (max(sdt_last, crt_last) -
@@ -244,6 +267,7 @@ def evaluate(student_search_results_path: str,
 
 
 if __name__ == "__main__":
+    start = time.perf_counter()
     tokenizer = Tokenizer()
     load_question = Load_question()
     retriever = Retriever()
@@ -253,5 +277,8 @@ if __name__ == "__main__":
 
     try:
         fire.Fire()
+        end = time.perf_counter()
+
+        print(f"Retrieval: {end - start:.2f} seconds")
     except Exception as error:
         print(error)

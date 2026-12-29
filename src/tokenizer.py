@@ -18,13 +18,28 @@ class Tokenizer:
         """ this method for  create a list of questions"""
         all_questions = []
         for k in list_questions:
-            list_q = k.values()
-            for i in list_q:
-                for k in i:
-                    all_questions.append({
-                        "question_id": k['question_id'],
-                        "question": k['question']
-                    })
+            for j in k:
+                if isinstance(j, list):
+                    for i in j:
+
+                        all_questions.append({
+                            "question_id": i.question_id,
+                            "question": i.question})
+
+        return all_questions
+
+    def questions_for_answer(self, list_questions: list) -> list:
+        """ this method for  create a list of questions"""
+        all_questions = []
+        for k in list_questions:
+            for j in k.values():
+                if isinstance(j, list):
+                    for i in j:
+
+                        all_questions.append({
+                            "question_id": i["question_id"],
+                            "question": i["question"]})
+
         return all_questions
 
     def tokenize(self, text: str) -> list[str]:
