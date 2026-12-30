@@ -19,15 +19,18 @@ def index(max_chunk_size: int) -> str:
     """this function for indexing part is split
         the context of source files  to chunks and save it to a pkl file """
     loader = Loader()
-    if not isinstance(max_chunk_size, int) or max_chunk_size <= 0:
-        return ("Error: max_chunk_size must be a number and positive ")
+    if (max_chunk_size is None or isinstance(max_chunk_size, bool) or not isinstance(max_chunk_size, int)
+        or max_chunk_size <= 0):
+        return "Error: max_chunk_size must be a positive integer."
+    if max_chunk_size < 200:
+        return "Error: max_chunk_size must be greater than 200."
     folder_vllm = "./data/raw/vllm-0.10.1"
     pkl_file = "./data/processed/bm25_storeindex.pkl"
     files = loader.loader_path(folder_vllm)
     chunker = Chunker()
     tokenizer = Tokenizer()
     source_files = loader.create_sources_files(files)
-    chunk_files = chunker.create_splitters_sources(source_files, 2000)
+    chunk_files = chunker.create_splitters_sources(source_files, max_chunk_size)
     list_tokens = []
 
     for i in tqdm(chunk_files, desc="Tokenizing", unit="chunk"):
@@ -44,12 +47,12 @@ def index(max_chunk_size: int) -> str:
 def search(query: str, k: int) -> str:
     """ this function for seach the best chunks
         for one questions by the number chunks we want (k)"""
-    if not isinstance(k, int) or k <= 0:
-        return ("Error: k must be a  number and positive")
-    if not isinstance(query, str):
+    if (k is None or isinstance(k, bool) or not isinstance(k, int) or k <= 0):
+        return "Error: k must be a positive integer."
+    if(query is None or isinstance(query,bool) or not isinstance(query, str)):
         return ("Error: query must be a string ")
     if not query.strip():
-        return ""
+        return ("Error: Question cannot be empty")
     pkl_file = "./data/processed/bm25_storeindex.pkl"
 
     list_query = [{'rag_questions': [{"question_id": "q1",
@@ -73,9 +76,17 @@ def search(query: str, k: int) -> str:
 def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
     """this function for search the best chunks
     to the questions and save the reesult in a json file """
+    if (dataset_path is None or isinstance(dataset_path, bool)
+        or not isinstance(dataset_path, (str, Path))):
+        return "Error: dataset_path must be a valid file path."
+    if (save_directory is None):
+        return "Error: save_directory must be a valid directory path."
+    # if not save_directory.is_dir():
+    #     return "Error: save_directory must point to an existing directory."
     input_path = Path(dataset_path)
+
     if not input_path.is_file():
-        return ("Error: query must be a file")
+        return "Error: dataset_path must point to an existing file."
     if not isinstance(k, int) or k <= 0:
         return ("Error: k must be a  number and positive")
 
@@ -96,9 +107,9 @@ def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
 
 def answer(query: str, k: int) -> str:
     """this function for generate a answer for one question"""
-    if not isinstance(k, int) or k <= 0:
-        return ("Error: k must be a  number and positive")
-    if not isinstance(query, str):
+    if (k is None or isinstance(k, bool) or not isinstance(k, int) or k <= 0):
+        return "Error: k must be a positive integer."
+    if(query is None or isinstance(query,bool) or not isinstance(query, str)):
         return ("Error: query must be a string ")
     if not query.strip():
         return ("Error: Question cannot be empty")
@@ -130,9 +141,14 @@ def answer_dataset(student_search_results_path: str,
                    save_directory: str) -> str:
     """ this function for generate the answers for a
     group of questions  and save the data in  a json file"""
+
+    if (student_search_results_path is None or isinstance(student_search_results_path, bool)
+        or not isinstance(student_search_results_path, (str, Path))):
+        return "Error: student_search_results_path must be a valid file path."
+    if (save_directory is None):
+        return "Error: save_directory must be a valid directory path."
     load_question = Load_question()
     answer_generate = Answer_generate()
-
     student_path = Path(student_search_results_path)
     if not student_path.is_file():
         return ("Error: student_search_results_path must be a file")
@@ -267,18 +283,18 @@ def evaluate(student_search_results_path: str,
 
 
 if __name__ == "__main__":
-    start = time.perf_counter()
-    tokenizer = Tokenizer()
-    load_question = Load_question()
-    retriever = Retriever()
-    indexstor = Indexstorage()
-    indexbm25 = Indexbm25()
-    answer_generate = Answer_generate()
 
     try:
+        start = time.perf_counter()
+        tokenizer = Tokenizer()
+        load_question = Load_question()
+        retriever = Retriever()
+        indexstor = Indexstorage()
+        indexbm25 = Indexbm25()
+        answer_generate = Answer_generate()
         fire.Fire()
         end = time.perf_counter()
 
         print(f"Retrieval: {end - start:.2f} seconds")
-    except Exception as error:
+    except KeyboardInterrupt as error:
         print(error)
