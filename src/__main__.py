@@ -19,8 +19,8 @@ def index(max_chunk_size: int) -> str:
     """this function for indexing part is split
         the context of source files  to chunks and save it to a pkl file """
     loader = Loader()
-    if (max_chunk_size is None or isinstance(max_chunk_size, bool) or not isinstance(max_chunk_size, int)
-        or max_chunk_size <= 0):
+    if (max_chunk_size is None or isinstance(max_chunk_size, bool)
+            or not isinstance(max_chunk_size, int) or max_chunk_size <= 0):
         return "Error: max_chunk_size must be a positive integer."
     if max_chunk_size < 200:
         return "Error: max_chunk_size must be greater than 200."
@@ -30,7 +30,8 @@ def index(max_chunk_size: int) -> str:
     chunker = Chunker()
     tokenizer = Tokenizer()
     source_files = loader.create_sources_files(files)
-    chunk_files = chunker.create_splitters_sources(source_files, max_chunk_size)
+    chunk_files = chunker.create_splitters_sources(source_files,
+                                                   max_chunk_size)
     list_tokens = []
 
     for i in tqdm(chunk_files, desc="Tokenizing", unit="chunk"):
@@ -49,7 +50,8 @@ def search(query: str, k: int) -> str:
         for one questions by the number chunks we want (k)"""
     if (k is None or isinstance(k, bool) or not isinstance(k, int) or k <= 0):
         return "Error: k must be a positive integer."
-    if(query is None or isinstance(query,bool) or not isinstance(query, str)):
+    if (query is None or isinstance(query, bool)
+            or not isinstance(query, str)):
         return ("Error: query must be a string ")
     if not query.strip():
         return ("Error: Question cannot be empty")
@@ -77,12 +79,11 @@ def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
     """this function for search the best chunks
     to the questions and save the reesult in a json file """
     if (dataset_path is None or isinstance(dataset_path, bool)
-        or not isinstance(dataset_path, (str, Path))):
+            or not isinstance(dataset_path, (str, Path))):
         return "Error: dataset_path must be a valid file path."
     if (save_directory is None):
         return "Error: save_directory must be a valid directory path."
-    # if not save_directory.is_dir():
-    #     return "Error: save_directory must point to an existing directory."
+
     input_path = Path(dataset_path)
 
     if not input_path.is_file():
@@ -92,9 +93,6 @@ def search_dataset(dataset_path: str, k: int, save_directory: str) -> str:
 
     pkl_file = "./data/processed/bm25_storeindex.pkl"
     read_question = load_question.read_files(dataset_path)
-    # if not isinstance(read_question, str):
-    #     print(read_question)
-    #     return
 
     question_list = tokenizer.questions_list(read_question)
     load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
@@ -109,7 +107,8 @@ def answer(query: str, k: int) -> str:
     """this function for generate a answer for one question"""
     if (k is None or isinstance(k, bool) or not isinstance(k, int) or k <= 0):
         return "Error: k must be a positive integer."
-    if(query is None or isinstance(query,bool) or not isinstance(query, str)):
+    if (query is None or isinstance(query, bool)
+            or not isinstance(query, str)):
         return ("Error: query must be a string ")
     if not query.strip():
         return ("Error: Question cannot be empty")
@@ -119,7 +118,7 @@ def answer(query: str, k: int) -> str:
     question_list = tokenizer.questions_for_answer(list_query)
 
     load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
-    # print(load)
+
     for d in load:
         chunk_text = []
         quest = ""
@@ -130,7 +129,7 @@ def answer(query: str, k: int) -> str:
             if k == "results":
                 for i in v:
                     chunk_text.append(i.text)
-        # print(chunk_text)
+
         create_prompt = answer_generate.create_prompt(quest, chunk_text)
         generate_answer = answer_generate.generate_answer(create_prompt)
         clean_answer = generate_answer.strip()
@@ -142,8 +141,9 @@ def answer_dataset(student_search_results_path: str,
     """ this function for generate the answers for a
     group of questions  and save the data in  a json file"""
 
-    if (student_search_results_path is None or isinstance(student_search_results_path, bool)
-        or not isinstance(student_search_results_path, (str, Path))):
+    if (student_search_results_path is None
+            or isinstance(student_search_results_path, bool)
+            or not isinstance(student_search_results_path, (str, Path))):
         return "Error: student_search_results_path must be a valid file path."
     if (save_directory is None):
         return "Error: save_directory must be a valid directory path."
@@ -155,9 +155,6 @@ def answer_dataset(student_search_results_path: str,
 
     read_student_search = load_question.read_seach_file(student_path)
 
-    # if isinstance(read_student_search, str):
-    #     print(read_student_search)
-    #     return
     all_answer = []
     questions = [
         item
@@ -207,14 +204,9 @@ def evaluate(student_search_results_path: str,
 
     read_student_search = load_question.read_seach_file(student_path)
     read_dataset = load_question.read_files(load_path)
-    # if isinstance(read_student_search, str):
-    #     print(read_student_search)
-    #     return
-    # if isinstance(read_dataset, str):
-    #     print(read_dataset)
-    #     return
+
     s_data = []
-    # print(read_student_search)
+
     for p in read_student_search:
         student_data = {}
         for k in p.values():
@@ -232,7 +224,7 @@ def evaluate(student_search_results_path: str,
                                      "question": question,
                                      "source": retrieved_data})
                     s_data.append(student_data)
-    # print("lawal sala")
+
     dataset_corr = []
     for t in read_dataset:
         data_ques_dict = {}
@@ -259,7 +251,6 @@ def evaluate(student_search_results_path: str,
             if k["question_id"] == p["question_id"]:
                 for sdt in k["source"]:
                     for crt in p["source"]:
-                        # print(type(crt))
                         if sdt.get("file_path") == crt.file_path:
                             sdt_last = sdt.get("last_character_index")
                             crt_last = crt.last_character_index
