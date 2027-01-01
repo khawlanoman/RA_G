@@ -70,6 +70,6 @@ class Answer_generate():
                 first_index = i.get("first_character_index")
                 last_index = i.get("last_character_index")
 
-                all_text_chunks.append(context[first_index:last_index])
+                all_text_chunks.append(context[first_index:last_index + 1])
 
         return all_text_chunks

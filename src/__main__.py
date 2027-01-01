@@ -59,7 +59,7 @@ def search(query: str, k: int) -> str:
 
     list_query = [{'rag_questions': [{"question_id": "q1",
                                       "question": query}]}]
-    question_list = tokenizer.questions_list(list_query)
+    question_list = tokenizer.questions_for_answer(list_query)
     load = retriever.search_b_indexing(question_list, indexstor, pkl_file, k)
 
     student_results = retriever.build_student_results(load, k)

@@ -3,14 +3,6 @@ import string
 from nltk.stem import PorterStemmer
 from stopwords import get_stopwords
 
-
-_PUNCT_TO_SPACE = str.maketrans(
-    {char: " " for char in string.punctuation if char != "_"}
-)
-_STEMMER = PorterStemmer()
-_STOPWORDS = frozenset(get_stopwords("english"))
-
-
 class Tokenizer:
     """ this class for tokenizection part """
 
@@ -44,15 +36,21 @@ class Tokenizer:
 
     def tokenize(self, text: str) -> list[str]:
         """Convert text into normalized lowercase tokens."""
+        create_spaces = str.maketrans(
+            {char: " " for char in string.punctuation if char != "_"}
+        )
+        stemmer = PorterStemmer()
+        stopwords = frozenset(get_stopwords("english"))
+
         tokens: list[str] = []
-        for raw in text.translate(_PUNCT_TO_SPACE).split():
+        for raw in text.translate(create_spaces).split():
             for part in raw.split("_"):
                 part = part.strip().lower()
-                if not part or part in _STOPWORDS:
+                if not part or part in stopwords:
                     continue
                 tokens.append(part)
                 if len(part) > 4:
-                    stem = str(_STEMMER.stem(part))
-                    if stem != part and stem not in _STOPWORDS:
+                    stem = str(stemmer.stem(part))
+                    if stem != part and stem not in stopwords:
                         tokens.append(stem)
         return tokens
